@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة الإدارة</title>
+<style>
+:root{--bg:#eef1f5;--fg:#1a1d21;--card:#fff;--acc:#0b6e99;--bad:#c62828;--line:#d5dae0}
+@media(prefers-color-scheme:dark){:root{--bg:#15181c;--fg:#e8eaed;--card:#22262b;--acc:#4cb8e6;--bad:#ef7b7b;--line:#3a4048}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Tahoma,Arial,sans-serif}
+main{max-width:900px;margin:auto;padding:14px}
+h1{font-size:20px}h2{font-size:17px;margin:0 0 10px}
+section{background:var(--card);border-radius:10px;padding:14px;margin-bottom:14px}
+input,select,button{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg)}
+button{background:var(--acc);color:#fff;border:0;font-weight:700;cursor:pointer}
+button.d{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.row input[type=text]{flex:1 1 160px}
+.off{opacity:.55}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.st div{background:var(--bg);border-radius:8px;padding:10px;text-align:center}.st b{display:block;font-size:22px}
+#m{min-height:24px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>لوحة الإدارة</h1>
+<div id="m"></div>
+<section id="lg"><h2>تسجيل الدخول</h2><div class="row"><input id="em" type="email" placeholder="البريد الإلكتروني" dir="ltr"><input id="pw" type="password" placeholder="كلمة المرور" dir="ltr"><button id="go">دخول</button></div></section>
+<div id="app" hidden>
+<section><h2>الأوردرات حسب الحالة</h2><div class="st" id="st"></div></section>
+<section><h2>المخازن</h2><div class="row"><input id="nw" type="text" placeholder="اسم مخزن جديد"><input id="na" type="text" placeholder="العنوان (اختياري)"><button id="aw">إضافة مخزن</button></div><div id="wl"></div></section>
+<section><h2>رسائل واتساب</h2><div class="row" style="border:0"><button id="snd">إرسال المعلّق الآن</button><span style="font-size:13px">آخر 30 رسالة</span></div><div id="ml"></div></section>
+<section><h2>المستخدمون</h2><p style="font-size:13px;margin:0 0 8px">أنشئ الحساب من لوحة Supabase (Authentication)، ثم فعّله هنا وحدد دوره.</p><div id="ul"></div></section>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const SUPABASE_URL='ضع-رابط-المشروع-هنا',SUPABASE_KEY='ضع-المفتاح-العام-anon-هنا';
+const $=s=>document.querySelector(s);
+let db=null;
+try{
+  if(typeof supabase==='undefined')throw new Error('lib');
+  if(!/^https?:\/\//.test(SUPABASE_URL)||SUPABASE_KEY.startsWith('ضع'))throw new Error('cfg');
+  db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+}catch(e){
+  $('#m').textContent=e.message==='cfg'?'لم يتم ضبط رابط المشروع والمفتاح داخل الملف بعد. افتح admin.html بمحرر نصوص وضعهما في أول السكربت.':'تعذر تحميل مكتبة Supabase. تأكد من اتصال الإنترنت.';
+}
+const ROLES={admin:'أدمن',rep:'مندوب مبيعات',accountant:'محاسب',warehouse:'مخزن',route:'خط السير',factory:'مصنع',driver:'مندوب تسليم'};
+const ST={review:'مراجعة مالية',rejected:'مرفوض',approved:'تمت الموافقة',ready:'جاهز للشحن',out:'خرج للتسليم',delivered:'تم التسليم'};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const say=t=>{$('#m').textContent=t};
+let WH=[];
+$('#go').onclick=async()=>{
+  if(!db){say('الإعدادات ناقصة، راجع الرسالة أعلى الصفحة.');return}
+  say('جارٍ الدخول…');
+  let r;try{r=await db.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value})}catch(e){say('تعذر الاتصال بـ Supabase: '+e.message);return}
+  const {data,error}=r;
+  if(error){say('تعذر الدخول: '+error.message);return}
+  const {data:p,error:pe}=await db.from('profiles').select('role,active').eq('id',data.user.id).maybeSingle();
+  if(pe){say('تعذر قراءة بيانات الحساب: '+pe.message);await db.auth.signOut();return}
+  if(!p||p.role!=='admin'||!p.active){say('هذا الحساب ليس أدمن مفعّلاً');await db.auth.signOut();return}
+  $('#lg').hidden=true;$('#app').hidden=false;say('');load();
+};
+async function load(){await loadWh();await loadUsers();await loadStats();await loadMsgs()}
+async function loadMsgs(){
+  const {data,error}=await db.from('notifications').select('id,order_id,audience,template,status,error').not('template','is',null).order('id',{ascending:false}).limit(30);
+  if(error){return}
+  const L={pending:'بانتظار الإرسال',sending:'جارٍ الإرسال',sent:'تم الإرسال',failed:'فشل',expired:'منتهي'};
+  $('#ml').innerHTML=data.map(n=>`<div class="row"><span>#${n.order_id}</span><span>${n.audience=='customer'?'العميل':'المندوب'}</span><span dir="ltr">${esc(n.template)}</span><b>${L[n.status]||esc(n.status)}</b>${n.error?`<small>${esc(n.error)}</small>`:''}</div>`).join('')||'<p>لا توجد رسائل بعد.</p>';
+}
+$('#snd').onclick=async()=>{say('جارٍ الإرسال…');const {data,error}=await db.functions.invoke('send-whatsapp');say(error?'تعذر استدعاء دالة الإرسال (هل تم نشرها؟): '+error.message:(data&&data.note)||('تم: أُرسل '+(data?data.sent:0)+'، فشل '+(data?data.failed:0)));loadMsgs()};
+async function loadWh(){
+  const {data,error}=await db.from('warehouses').select('*').order('created_at');
+  if(error){say('تعذر تحميل المخازن');return}
+  WH=data;
+  $('#wl').innerHTML=data.map(w=>`<div class="row ${w.active?'':'off'}"><input type="text" value="${esc(w.name)}" data-id="${w.id}" data-f="name"><input type="text" value="${esc(w.address)}" placeholder="العنوان" data-id="${w.id}" data-f="address"><label><input type="checkbox" ${w.active?'checked':''} data-id="${w.id}" data-f="active"> مفعّل</label><button class="d" data-del="${w.id}">حذف</button></div>`).join('')||'<p>لا توجد مخازن.</p>';
+}
+$('#wl').addEventListener('change',async e=>{
+  const t=e.target,id=t.dataset.id;if(!id)return;
+  const v=t.type==='checkbox'?t.checked:t.value.trim();
+  if(t.dataset.f==='name'&&!v){say('اسم المخزن مطلوب');loadWh();return}
+  const {error}=await db.from('warehouses').update({[t.dataset.f]:v}).eq('id',id);
+  say(error?'تعذر الحفظ (قد يكون الاسم مكرراً)':'تم الحفظ ✓');loadWh();
+});
+$('#wl').addEventListener('click',async e=>{
+  const id=e.target.dataset.del;if(!id)return;
+  const w=WH.find(x=>x.id===id);
+  if(!confirm('حذف «'+w.name+'» نهائياً؟')) return;
+  const {error}=await db.from('warehouses').delete().eq('id',id);
+  if(error&&error.code==='23503'){await db.from('warehouses').update({active:false}).eq('id',id);say('المخزن عليه أوردرات، فتم تعطيله بدلاً من حذفه.')}
+  else say(error?'تعذر الحذف':'تم الحذف ✓');
+  load();
+});
+$('#aw').onclick=async()=>{
+  const name=$('#nw').value.trim();if(!name){say('اكتب اسم المخزن');return}
+  const {error}=await db.from('warehouses').insert({name,address:$('#na').value.trim()||null});
+  if(error){say('تعذرت الإضافة (قد يكون الاسم مكرراً)');return}
+  $('#nw').value='';$('#na').value='';say('تمت إضافة المخزن ✓');loadWh();loadUsers();
+};
+async function loadUsers(){
+  const {data,error}=await db.from('profiles').select('*').order('created_at');
+  if(error){say('تعذر تحميل المستخدمين');return}
+  const wo=id=>'<option value="">—</option>'+WH.filter(w=>w.active||w.id===id).map(w=>`<option value="${w.id}" ${w.id===id?'selected':''}>${esc(w.name)}</option>`).join('');
+  $('#ul').innerHTML=data.map(u=>`<div class="row ${u.active?'':'off'}" data-u="${u.id}"><input type="text" value="${esc(u.full_name)}" data-f="full_name"><input type="text" value="${esc(u.phone)}" placeholder="الهاتف" dir="ltr" data-f="phone"><select data-f="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===u.role?'selected':''}>${v}</option>`).join('')}</select><select data-f="warehouse_id">${wo(u.warehouse_id)}</select><label><input type="checkbox" data-f="active" ${u.active?'checked':''}> مفعّل</label><button data-save="${u.id}">حفظ</button></div>`).join('');
+}
+$('#ul').addEventListener('click',async e=>{
+  const id=e.target.dataset.save;if(!id)return;
+  const row=e.target.closest('[data-u]'),g=f=>row.querySelector('[data-f='+f+']');
+  const role=g('role').value;
+  if(role==='warehouse'&&!g('warehouse_id').value){say('حدد المخزن لمستخدم المخزن');return}
+  const {error}=await db.from('profiles').update({full_name:g('full_name').value.trim(),phone:g('phone').value.trim()||null,role,warehouse_id:g('warehouse_id').value||null,active:g('active').checked}).eq('id',id);
+  say(error?'تعذر الحفظ':'تم الحفظ ✓');loadUsers();
+});
+async function loadStats(){
+  const {data}=await db.from('orders').select('status');
+  const n={};(data||[]).forEach(o=>n[o.status]=(n[o.status]||0)+1);
+  $('#st').innerHTML=Object.entries(ST).map(([k,v])=>`<div><b>${n[k]||0}</b>${v}</div>`).join('');
+}
+</script>
+</body>
+</html>
