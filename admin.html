@@ -184,14 +184,17 @@ $('#imgo').onclick=async()=>{
   for(let i=0;i<ok.length;i+=25){
     const part=ok.slice(i,i+25);say('جارٍ الإنشاء… '+Math.min(i+25,ok.length)+' من '+ok.length);
     let r;try{r=await db.functions.invoke('import-users',{body:{users:part.map(u=>({_n:u._n,full_name:u.full_name,phone:u.phone,role:u.role,email:u.email,password:u.password,warehouse:u.warehouse}))}})}catch(e){r={error:e}}
-    if(r.error||!r.data||!r.data.results){res.push(...part.map(u=>({row:u._n,email:u.email,status:'error',error:'تعذر استدعاء الدالة (هل نُشرت import-users؟): '+((r.error&&r.error.message)||(r.data&&r.data.error)||'')})));continue}
+    if(r.error||!r.data||!r.data.results){
+      let det='';
+      try{if(r.error&&r.error.context&&r.error.context.json){const j=await r.error.context.json();det=' ['+(r.error.context.status||'')+'] '+(j.error||j.message||j.msg||JSON.stringify(j))}}catch(e){}
+      res.push(...part.map(u=>({row:u._n,email:u.email,status:'error',error:'تعذر استدعاء الدالة: '+((r.error&&r.error.message)||(r.data&&r.data.error)||'')+det})));continue}
     res.push(...r.data.results);
   }
   const good=res.filter(x=>x.status==='ok'),bad=res.filter(x=>x.status!=='ok');
   $('#imp').innerHTML=`<p>تم إنشاء <b>${good.length}</b> · فشل <b>${bad.length}</b></p>`+
-    (good.length?'<p><button id="imdl">تحميل بيانات الدخول (CSV)</button> <small>احتفظ بالملف، كلمات المرور لا تظهر مرة أخرى.</small></p>':'')+
+    (good.length?'<p><button id="imdl">تحميل بيانات الدخول (CSV)</button> <small>نُزِّل الملف تلقائياً. احتفظ به، كلمات المرور لا تظهر مرة أخرى.</small></p>':'')+
     bad.slice(0,10).map(x=>`<div class="row"><span>سطر ${esc(x.row)}</span><span dir="ltr">${esc(x.email||'')}</span><small>${esc(x.error)}</small></div>`).join('');
-  if(good.length)$('#imdl').onclick=()=>dl('بيانات-الدخول.csv',[['السطر','اسم الدخول','كلمة المرور']].concat(good.map(x=>[x.row,x.email,x.password])).map(csvLine).join('\r\n'));
+  if(good.length){const sc=()=>dl('بيانات-الدخول.csv',[['السطر','اسم الدخول','كلمة المرور']].concat(good.map(x=>[x.row,x.email,x.password])).map(csvLine).join('\r\n'));$('#imdl').onclick=sc;sc()}
   say(bad.length?'اكتمل الاستيراد مع بعض الأخطاء':'اكتمل الاستيراد ✓');
   $('#imf').value='';IMP=[];loadUsers();
 };

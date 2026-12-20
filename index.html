@@ -784,6 +784,11 @@ function showDb(o,it,cu){const f=one(o.order_finance)||{};blank();
 async function boot(){
  if(!CFG||!/^https?:\/\//.test(CFG.url||'')){scr('cfgS');return}
  try{db=supabase.createClient(CFG.url,CFG.key)}catch(e){scr('cfgS');say('الإعدادات غير صحيحة');return}
+ // حماية: لو سُجّل دخول بحساب آخر (أو خروج) من نافذة أخرى في نفس المتصفح، تتشارك النوافذ نفس الجلسة، فنعيد التحميل بدل تنفيذ إجراءات بحساب خاطئ
+ db.auth.onAuthStateChange((ev,s)=>{
+  if(!ME||window.__lo)return;
+  if(ev==='SIGNED_OUT'||(s&&s.user&&s.user.id!==ME.id)){ME=null;stopLive();say('تم تسجيل الدخول بحساب آخر أو الخروج من نافذة أخرى في نفس المتصفح. جارٍ إعادة التحميل…');setTimeout(()=>location.reload(),1500)}
+ });
  const {data}=await db.auth.getSession();
  if(data.session)await enter(data.session.user);else scr('loginS')}
 async function enter(user){
@@ -854,7 +859,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  if(a=='close'){closeO();paint();return}
  if(a=='open')return openO(id);
  if(a=='refresh'){closeO();return load()}
- if(a=='logout'){stopLive();await db.auth.signOut();ME=null;closeO();scr('loginS');badge(0);return}
+ if(a=='logout'){stopLive();window.__lo=true;await db.auth.signOut();window.__lo=false;ME=null;closeO();scr('loginS');badge(0);return}
  act(id,a)});
 $('#lgo').onclick=async()=>{if(!db){scr('cfgS');return}say('جارٍ الدخول…');
  let r;try{r=await db.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value})}catch(e){say('تعذر الاتصال: '+e.message);return}
