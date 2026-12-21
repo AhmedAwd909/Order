@@ -766,14 +766,14 @@ function blank(){hd().forEach(e=>e.value='');ck().forEach(e=>e.checked=false);in
 const chk=n=>{const c=[...document.querySelectorAll('input[name='+n+']')].find(e=>e.checked);return c?c.parentElement.textContent.trim():''};
 const chkSet=(n,v)=>document.querySelectorAll('input[name='+n+']').forEach(c=>c.checked=!!v&&c.parentElement.textContent.trim()===v);
 function payload(){const cell=(r,i)=>r.cells[i].querySelector('input').value.trim();
- return{customer_name:$('#cn').value.trim(),customer_phone:$('#ctel').value.trim(),customer_address:$('#cadr').value.trim(),manager_name:$('#mgn').value.trim(),manager_phone:$('#mgt').value.trim(),issued_on:$('#f0').value,ship_on:$('#dx').value,notes:$('#onote').value.trim(),
+ return{customer_name:$('#cn').value.trim(),customer_phone:$('#ctel').value.trim(),customer_address:$('#cadr').value.trim(),manager_name:$('#mgn').value.trim(),manager_phone:$('#mgt').value.trim(),issued_on:$('#f0').value,ship_on:$('#dx').value,notes:$('#onote').value.trim(),cut_notes:$('#cnote').value.trim(),
  items:[...tb.rows].map(r=>({qty:nu(cell(r,1)),unit:cell(r,2),name:cell(r,3),price:nu(cell(r,4)),note:cell(r,5),cut:r.querySelector('.cutb').classList.contains('ok')})).filter(x=>x.name),
  cut:[...ct.rows].map(r=>({qty:nu(cell(r,1)),unit:cell(r,2),name:cell(r,3),note:cell(r,4)})).filter(x=>x.name),
  wa_optin:$('#wao').checked,finance:{goods_value:nu($('#gv').value),freight:nu($('#frt').value),freight_basis:chk('fq'),prev_balance:nu($('#pb').value),payment_method:chk('p'),payment_note:''}}}
 function showDb(o,it,cu){const f=one(o.order_finance)||{};blank();
  $('#wao').checked=!!o.wa_optin;$('#cn').value=o.customer_name||'';$('#ctel').value=o.customer_phone||'';$('#cadr').value=o.customer_address||'';$('#mgn').value=o.manager_name||'';$('#mgt').value=o.manager_phone||'';
  $('#f0').value=o.issued_on||'';$('#dx').value=o.ship_on||'';$('#lp').value=(o.warehouses||{}).name||'';
- $('#gv').value=f.goods_value??'';$('#frt').value=f.freight??'';$('#pb').value=f.prev_balance??'';$('#onote').value=o.notes||'';
+ $('#gv').value=f.goods_value??'';$('#frt').value=f.freight??'';$('#pb').value=f.prev_balance??'';$('#onote').value=o.notes||'';$('#cnote').value=o.cut_notes||'';
  chkSet('p',f.payment_method);chkSet('fq',f.freight_basis);
  tb.innerHTML='';ct.innerHTML='';
  it.forEach(x=>{addRow();const r=tb.rows[tb.rows.length-1],s=(i,v)=>r.cells[i].querySelector('input').value=v??'',p=one(x.order_prices);
@@ -800,7 +800,7 @@ async function enter(user){
  blank();scr('appS');nbtn();live();await load()}
 let LATEST=null;
 async function load(auto){
- const {data,error}=await db.from('orders').select('id,customer_name,customer_address,status,needs_cut,cut_done,driver_name,driver_phone,eta,warehouses(name)').order('id',{ascending:false}).limit(100);
+ const {data,error}=await db.from('orders').select('id,customer_name,customer_address,status,needs_cut,cut_done,driver_name,driver_phone,eta,issued_on,ship_on,warehouses(name)').order('id',{ascending:false}).limit(100);
  if(error){if(!auto)say('تعذر تحميل الأوردرات: '+error.message);return}
  checkAlerts(data);
  const busy=auto&&(cur!=null||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))||[...document.querySelectorAll('#panel input')].some(i=>i.value));
@@ -838,7 +838,7 @@ function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-i
  if((R=='drv'||R=='route')&&o.status=='out')h+=b('deliver','تم التسليم');
  return h}
 function card(o){const s=ST[o.status],i=FLOW.indexOf(o.status);
- return `<div class="oc"><div class="tp"><b>#${o.id} — ${esc(o.customer_name)}</b><span class="bd ${s[1]}">${s[0]}</span></div><small>${esc((o.warehouses||{}).name||'')}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${o.driver_name?'<small>مندوب التسليم: '+esc(o.driver_name)+(o.driver_phone?' ('+esc(o.driver_phone)+')':'')+(o.eta?' — '+esc(o.eta):'')+'</small>':''}<div class="stp">${FLOW.map((_,k)=>'<i class="'+(k<=Math.max(i,0)?'on':'')+'"></i>').join('')}</div><div class="acts">${acts(o,false)}</div></div>`}
+ return `<div class="oc"><div class="tp"><b>#${o.id} — ${esc(o.customer_name)}</b><span class="bd ${s[1]}">${s[0]}</span></div><small>${esc((o.warehouses||{}).name||'')}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>مندوب التسليم: '+esc(o.driver_name)+(o.driver_phone?' ('+esc(o.driver_phone)+')':'')+(o.eta?' — '+esc(o.eta):'')+'</small>':''}<div class="stp">${FLOW.map((_,k)=>'<i class="'+(k<=Math.max(i,0)?'on':'')+'"></i>').join('')}</div><div class="acts">${acts(o,false)}</div></div>`}
 function paint(){
  const adm=ME.role=='admin';
  $('#who').textContent=(ME.full_name||'')+' — '+(adm?'أدمن':RN[R]);
