@@ -39,7 +39,7 @@ button.d{background:transparent;color:var(--bad);border:1px solid var(--bad)}
 <section><h2>المخازن</h2><div class="row"><input id="nw" type="text" placeholder="اسم مخزن جديد"><input id="na" type="text" placeholder="العنوان (اختياري)"><button id="aw">إضافة مخزن</button></div><div id="wl"></div></section>
 <section><h2>رسائل واتساب</h2><div class="row" style="border:0"><button id="snd">إرسال المعلّق الآن</button><span style="font-size:13px">آخر 30 رسالة</span></div><div id="ml"></div></section>
 <section><h2>استيراد مستخدمين من ملف</h2>
-<p style="font-size:13px;margin:0 0 8px">ملف Excel (xlsx) أو CSV بالأعمدة: <b>الاسم، الهاتف، الدور، البريد، كلمة المرور، المخزن</b>. البريد وكلمة المرور اختياريان: لو البريد فاضي يُستخدم رقم الهاتف كاسم دخول، ولو كلمة المرور فاضية تُولَّد تلقائياً. المخزن مطلوب لمستخدم المخزن فقط. <a href="#" id="tpl">تحميل نموذج</a></p>
+<p style="font-size:13px;margin:0 0 8px">ملف Excel (xlsx) أو CSV بالأعمدة: <b>الاسم، الهاتف، الدور، البريد، كلمة المرور، المخزن</b>. البريد وكلمة المرور اختياريان: لو البريد فاضي يُستخدم رقم الهاتف كاسم دخول، ولو كلمة المرور فاضية تُولَّد تلقائياً. المخزن مطلوب لمستخدم المخزن والمصنع وخط السير. <a href="#" id="tpl">تحميل نموذج</a></p>
 <div class="row" style="border:0"><input id="imf" type="file" accept=".xlsx,.xls,.csv"><button id="imgo" disabled>استيراد</button></div><div id="imp"></div></section>
 <section><h2>المستخدمون</h2><p style="font-size:13px;margin:0 0 8px">أنشئ الحساب من لوحة Supabase (Authentication)، ثم فعّله هنا وحدد دوره.</p><div id="ul"></div></section>
 </div>
@@ -121,7 +121,7 @@ $('#ul').addEventListener('click',async e=>{
   const id=e.target.dataset.save;if(!id)return;
   const row=e.target.closest('[data-u]'),g=f=>row.querySelector('[data-f='+f+']');
   const role=g('role').value;
-  if(role==='warehouse'&&!g('warehouse_id').value){say('حدد المخزن لمستخدم المخزن');return}
+  if((role==='warehouse'||role==='factory'||role==='route')&&!g('warehouse_id').value){say('حدد المخزن لمستخدم المخزن أو المصنع أو خط السير');return}
   const {error}=await db.from('profiles').update({full_name:g('full_name').value.trim(),phone:g('phone').value.trim()||null,role,warehouse_id:g('warehouse_id').value||null,active:g('active').checked}).eq('id',id);
   say(error?'تعذر الحفظ':'تم الحفظ ✓');loadUsers();
 });
@@ -152,7 +152,7 @@ function toUsers(rows){
     return {_n:n+2,full_name:g('name'),phone:ph,role:ROLE_MAP[rr]||ROLE_MAP[rr.toLowerCase()]||'',_role:rr,email:g('email'),password:g('password'),warehouse:g('wh')};
   });
 }
-const rowErr=u=>!u.full_name?'الاسم مفقود':!u.role?'الدور غير معروف «'+u._role+'»':(u.role==='warehouse'&&!WH.some(w=>w.name.trim()===u.warehouse))?'المخزن غير موجود «'+u.warehouse+'»':!(u.email||u.phone)?'لا بريد ولا هاتف':'';
+const rowErr=u=>!u.full_name?'الاسم مفقود':!u.role?'الدور غير معروف «'+u._role+'»':(['warehouse','factory','route'].includes(u.role)&&!WH.some(w=>w.name.trim()===u.warehouse))?'المخزن غير موجود «'+u.warehouse+'»':!(u.email||u.phone)?'لا بريد ولا هاتف':'';
 function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 const csvLine=a=>a.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',');
 $('#tpl').onclick=e=>{e.preventDefault();dl('نموذج-المستخدمين.csv',[['الاسم','الهاتف','الدور','البريد','كلمة المرور','المخزن'],['أحمد علي','01012345678','مندوب مبيعات','','',''],['سيد محمد','01022223333','مندوب تسليم','','',''],['محمود حسن','01033334444','مخزن','','','اسم المخزن']].map(csvLine).join('\r\n'))};
