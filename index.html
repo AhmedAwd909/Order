@@ -654,7 +654,7 @@ function init(){
   tb.innerHTML='';ct.innerHTML='';
   for(let i=0;i<10;i++)addRow();
   for(let i=0;i<5;i++)addCut();
-  {const n=new Date();$('#f0').value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')}$('#mk').value=MK;sync();dv();
+  {const n=new Date();$('#f0').value=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')}$('#mk').value=(()=>{try{return ME&&ME.full_name}catch(e){return ''}})()||MK;$('#mk').readOnly=false;$('#cmk').readOnly=false;sync();dv();
 }
 const mir=(a,b,f=x=>x)=>{const u=()=>$(b).value=f($(a).value);['input','change'].forEach(v=>$(a).addEventListener(v,u));return u};
 const syncs=[mir('#f0','#cd',fmt),mir('#cn','#cname'),mir('#lp','#cfac'),mir('#mk','#cmk')];
@@ -767,14 +767,14 @@ function blank(){hd().forEach(e=>e.value='');ck().forEach(e=>e.checked=false);in
 const chk=n=>{const c=[...document.querySelectorAll('input[name='+n+']')].find(e=>e.checked);return c?c.parentElement.textContent.trim():''};
 const chkSet=(n,v)=>document.querySelectorAll('input[name='+n+']').forEach(c=>c.checked=!!v&&c.parentElement.textContent.trim()===v);
 function payload(){const cell=(r,i)=>r.cells[i].querySelector('input').value.trim();
- return{customer_name:$('#cn').value.trim(),customer_phone:$('#ctel').value.trim(),customer_address:$('#cadr').value.trim(),manager_name:$('#mgn').value.trim(),manager_phone:$('#mgt').value.trim(),issued_on:$('#f0').value,ship_on:$('#dx').value,notes:$('#onote').value.trim(),cut_notes:$('#cnote').value.trim(),
+ return{customer_name:$('#cn').value.trim(),customer_phone:$('#ctel').value.trim(),customer_address:$('#cadr').value.trim(),manager_name:$('#mgn').value.trim(),manager_phone:$('#mgt').value.trim(),issued_on:$('#f0').value,ship_on:$('#dx').value,notes:$('#onote').value.trim(),cut_notes:$('#cnote').value.trim(),rep_name:$('#mk').value.trim(),
  items:[...tb.rows].map(r=>({qty:nu(cell(r,1)),unit:cell(r,2),name:cell(r,3),price:nu(cell(r,4)),note:cell(r,5),cut:r.querySelector('.cutb').classList.contains('ok')})).filter(x=>x.name),
  cut:[...ct.rows].map(r=>({qty:nu(cell(r,1)),unit:cell(r,2),name:cell(r,3),note:cell(r,4)})).filter(x=>x.name),
  wa_optin:$('#wao').checked,finance:{goods_value:nu($('#gv').value),freight:nu($('#frt').value),freight_basis:chk('fq'),prev_balance:nu($('#pb').value),payment_method:chk('p'),payment_note:''}}}
 function showDb(o,it,cu){const f=one(o.order_finance)||{};blank();
  $('#wao').checked=!!o.wa_optin;$('#cn').value=o.customer_name||'';$('#ctel').value=o.customer_phone||'';$('#cadr').value=o.customer_address||'';$('#mgn').value=o.manager_name||'';$('#mgt').value=o.manager_phone||'';
  $('#f0').value=o.issued_on||'';$('#dx').value=o.ship_on||'';$('#lp').value=(o.warehouses||{}).name||'';
- $('#gv').value=f.goods_value??'';$('#frt').value=f.freight??'';$('#pb').value=f.prev_balance??'';$('#onote').value=o.notes||'';$('#cnote').value=o.cut_notes||'';
+ $('#gv').value=f.goods_value??'';$('#frt').value=f.freight??'';$('#pb').value=f.prev_balance??'';$('#onote').value=o.notes||'';$('#cnote').value=o.cut_notes||'';$('#mk').value=o.rep_name||'';
  chkSet('p',f.payment_method);chkSet('fq',f.freight_basis);
  tb.innerHTML='';ct.innerHTML='';
  it.forEach(x=>{addRow();const r=tb.rows[tb.rows.length-1],s=(i,v)=>r.cells[i].querySelector('input').value=v??'',p=one(x.order_prices);
@@ -940,6 +940,8 @@ function live(){
 function stopLive(){try{if(CH)db.removeChannel(CH)}catch(e){}CH=null;clearInterval(POLL)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ME)load(true)});
 window.addEventListener('online',()=>{if(ME)load(true)});
+// تعديل مسئول التسويق من أمر القص ينعكس على أمر التشغيل (قيمة واحدة تُحفظ مع الأوردر)
+$('#cmk').addEventListener('input',()=>{$('#mk').value=$('#cmk').value});
 boot();
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
