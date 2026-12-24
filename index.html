@@ -107,6 +107,27 @@ h3{font-size:16px;margin:14px 0 6px}
 .tabs button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 #panel,#after{max-width:820px;margin:10px auto;padding:0 12px}
 #panel h2{font-size:17px;margin:8px 0}
+#panel h2 small{font-weight:400;opacity:.7;font-size:13px;margin-right:6px}
+details.old,details.arc{background:var(--bar);border-radius:10px;margin:10px 0 14px;box-shadow:0 1px 6px #0002}
+details.old{border-right:4px solid #d97706}
+details>summary{cursor:pointer;padding:12px;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:'▾';margin-right:auto;opacity:.6;transition:transform .2s}
+details[open]>summary::after{transform:rotate(180deg)}
+details.old summary b{background:#d97706;color:#fff;border-radius:999px;padding:0 9px;font-size:13px}
+details.old>.oc{margin:0 10px 10px;box-shadow:none;border:1px solid #8883}
+details.arc .oc{box-shadow:none;border:1px solid #8883}
+.dchips{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px}
+.dchip{flex:none;background:transparent;color:var(--fg);border:1px solid #8887;display:flex;flex-direction:column;align-items:center;padding:6px 12px;line-height:1.3}
+.dchip small{font-weight:400;opacity:.75}
+.dchip[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dpick{padding:0 12px 10px;font-size:14px}
+.dpick .dw{display:inline-flex;vertical-align:middle;width:150px}
+.dpick .dw input{width:100%;font-size:15px;padding:6px 8px}
+.dpick .dv{padding:6px 8px;font-size:15px;color:var(--fg)}
+.dpick input{padding:6px;border:1px solid #8888;border-radius:8px;background:transparent;color:var(--fg);font:inherit}
+#arcbody{padding:0 10px 10px}
+#arcbody h3{font-size:15px;margin:6px 2px}
 .oc{background:var(--bar);border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 6px #0002}
 .oc .tp{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .oc small{display:block;opacity:.8;margin-top:2px}
@@ -800,13 +821,51 @@ async function enter(user){
  $('#whl').innerHTML=WHS.filter(x=>x.active).map(x=>'<option value="'+esc(x.name)+'">').join('');
  blank();scr('appS');nbtn();live();await load()}
 let LATEST=null;
+const SEL='id,customer_name,customer_address,status,needs_cut,cut_done,driver_name,driver_phone,eta,issued_on,ship_on,created_at,warehouses(name)';
 async function load(auto){
- const {data,error}=await db.from('orders').select('id,customer_name,customer_address,status,needs_cut,cut_done,driver_name,driver_phone,eta,issued_on,ship_on,warehouses(name)').order('id',{ascending:false}).limit(100);
+ const t0=dayStart(0).toISOString();
+ const [qa,qb]=await Promise.all([
+  db.from('orders').select(SEL).gte('created_at',t0).order('id',{ascending:false}).limit(1000),
+  db.from('orders').select(SEL).lt('created_at',t0).or('status.in.(review,approved,ready,out),updated_at.gte.'+t0).order('id',{ascending:false}).limit(300)]);
+ const error=qa.error||qb.error;
  if(error){if(!auto)say('تعذر تحميل الأوردرات: '+error.message);return}
+ const data=[...qa.data,...qb.data];
  checkAlerts(data);
  const busy=auto&&(cur!=null||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))||[...document.querySelectorAll('#panel input')].some(i=>i.value));
- if(busy){LATEST=data;return}
- LATEST=null;ORD=data;paint()}
+ if(busy){LATEST=withArc(data);return}
+ LATEST=null;ORD=withArc(data);paint();
+ if(ARC_DAY)loadDay(ARC_DAY,true)}
+/* ===== عرض أوردرات اليوم + الأيام السابقة ===== */
+let ARC_DAY=null,ARC={},OLD_OPEN=true,ARC_OPEN=false;
+function dayStart(k){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(k||0));return d}
+const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayName=d=>d.toLocaleDateString('ar-EG',{weekday:'long'});
+const isToday=o=>new Date(o.created_at)>=dayStart(0);
+const OPEN_ST=['review','approved','ready','out'];
+const needsMe=o=>TASK[R]?TASK[R](o):OPEN_ST.includes(o.status);
+function withArc(data){const m=new Map(data.map(o=>[o.id,o]));Object.values(ARC).forEach(r=>r.forEach(o=>{if(!m.has(o.id))m.set(o.id,o)}));return [...m.values()]}
+async function loadDay(key,quiet){
+ const [y,m,d]=key.split('-').map(Number),s=new Date(y,m-1,d),e=new Date(y,m-1,d+1);
+ if(!quiet){ARC_DAY=key;ARC_OPEN=true;if(cur==null)paint()}
+ const {data,error}=await db.from('orders').select(SEL).gte('created_at',s.toISOString()).lt('created_at',e.toISOString()).order('id',{ascending:false}).limit(1000);
+ if(error){say('تعذر تحميل أوردرات اليوم المحدد');return}
+ ARC[key]=data;ORD=withArc(ORD);if(cur==null&&!(quiet&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel')))paint()}
+function arcBody(){
+ if(!ARC_DAY)return '<p class="em">اختر يوماً لعرض أوردراته.</p>';
+ const rows=ARC[ARC_DAY],[y,m,d]=ARC_DAY.split('-').map(Number),dd=new Date(y,m-1,d);
+ if(!rows)return '<p class="em">جارٍ التحميل…</p>';
+ const L=rows.filter(SHOW[R]);
+ return '<h3>'+dayName(dd)+' '+fmt(ARC_DAY)+' — '+L.length+' أوردر</h3>'+(L.map(card).join('')||'<p class="em">لا توجد أوردرات في هذا اليوم.</p>')}
+function listHTML(){
+ const vis=ORD.filter(SHOW[R]),today=vis.filter(isToday),old=vis.filter(o=>!isToday(o)&&needsMe(o)),t=dayStart(0);
+ let h='<h2>'+(R=='rep'?'أوردراتي':RN[R])+' — اليوم <small>'+dayName(t)+' '+fmt(dayKey(t))+' • '+today.length+'</small></h2>'+(today.map(card).join('')||'<p class="em">لا توجد أوردرات اليوم.</p>');
+ if(old.length)h+='<details class="old"'+(OLD_OPEN?' open':'')+'><summary>⏳ أوردرات سابقة تنتظر إجراءً <b>'+old.length+'</b></summary>'+old.map(card).join('')+'</details>';
+ const chips=[];
+ for(let k=1;k<=14;k++){const d=dayStart(k),key=dayKey(d);chips.push('<button class="dchip" data-a="day" data-day="'+key+'" aria-pressed="'+(key===ARC_DAY)+'">'+(k==1?'أمس':dayName(d))+'<small>'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'</small></button>')}
+ h+='<details class="arc"'+(ARC_OPEN?' open':'')+'><summary>📅 أوردرات الأيام السابقة</summary><div class="dchips">'+chips.join('')+'</div><div class="dpick">أو اختر تاريخاً: <span class="dw"><input type="date" id="arcd" max="'+dayKey(dayStart(1))+'" value="'+(ARC_DAY||'')+'"><span class="dv xhide">'+(ARC_DAY?fmt(ARC_DAY):'اختر التاريخ')+'</span></span></div><div id="arcbody">'+arcBody()+'</div></details>';
+ return h}
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList)return;if(d.classList.contains('old'))OLD_OPEN=d.open;if(d.classList.contains('arc'))ARC_OPEN=d.open},true);
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='arcd'&&e.target.value)loadDay(e.target.value)});
 async function openO(id){say('جارٍ التحميل…');
  const [a,b,c]=await Promise.all([db.from('orders').select('*,warehouses(name),order_finance(*)').eq('id',id).single(),db.from('order_items').select('*,order_prices(unit_price)').eq('order_id',id).order('pos'),db.from('cut_items').select('*').eq('order_id',id).order('pos')]);
  if(a.error){say('تعذر فتح الأوردر: '+a.error.message);return}
@@ -847,7 +906,7 @@ function paint(){
  if(adm)$('#tabs').innerHTML=Object.keys(RN).map(k=>`<button data-r="${k}" aria-pressed="${k==R}">${RN[k]}</button>`).join('');
  let h='';
  if(cur!=null){const o=ORD.find(x=>x.id==cur)||{id:cur};h=`<h2>${R=='fac'?'أمر القص':'أمر التشغيل'} — أوردر #${cur}</h2><div class="acts">${o.status?acts(o,true):''}<button class="sec" data-a="close">رجوع</button></div>`}
- else h='<h2>'+(R=='rep'?'أوردراتي':RN[R])+'</h2>'+(ORD.filter(SHOW[R]).map(card).join('')||'<p class="em">'+EMPTY[R]+'</p>')+(R=='rep'?'<h2>أوردر جديد</h2>':'');
+ else h=listHTML()+(R=='rep'?'<h2>أوردر جديد</h2>':'');
  $('#panel').innerHTML=h;
  const st=$('#stage');st.hidden=!(cur!=null||R=='rep');
  st.classList.toggle('ro',cur!=null);st.classList.toggle('co',cur!=null&&R=='fac');st.classList.toggle('wo',cur!=null&&['acc','wh','route','drv'].includes(R));
@@ -859,6 +918,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  if(a=='submit')return submitO();
  if(a=='close'){closeO();paint();return}
  if(a=='open')return openO(id);
+ if(a=='day')return loadDay(b.dataset.day);
  if(a=='refresh'){closeO();return load()}
  if(a=='logout'){stopLive();window.__lo=true;await db.auth.signOut();window.__lo=false;ME=null;closeO();scr('loginS');badge(0);return}
  act(id,a)});
