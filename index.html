@@ -805,7 +805,11 @@ const ST={review:['مراجعة مالية','w'],rejected:['مرفوض','b'],app
 const FLOW=['review','approved','ready','out','delivered'];
 const CX=o=>!!o.cancelled_at;
 const ED=o=>Array.isArray(o.edits)?o.edits:[];
-const SHOW={rep:o=>1,acc:o=>1,wh:o=>CX(o)||['approved','ready'].includes(o.status),route:o=>CX(o)||['approved','ready','out','delivered'].includes(o.status),fac:o=>(o.needs_cut||ED(o).some(e=>e.cut_removed))&&(CX(o)||!['review','rejected'].includes(o.status)),drv:o=>['out','delivered'].includes(o.status)};
+// إعادة الموافقة: أوردر كان موافَقاً عليه ثم عُدّل، فيتوقف العمل عليه حتى يوافق المحاسب من جديد
+const HOLD=o=>!!o.recheck&&!o.cancelled_at&&['review','rejected'].includes(o.status);
+const STOPR=()=>['wh','route','fac'].includes(R);
+const HOLDT=o=>o.status=='rejected'?'⛔ متوقف: المحاسب رفض التعديل':'⏸ متوقف حتى يوافق المحاسب على التعديل';
+const SHOW={rep:o=>1,acc:o=>1,wh:o=>CX(o)||HOLD(o)||['approved','ready'].includes(o.status),route:o=>CX(o)||HOLD(o)||['approved','ready','out','delivered'].includes(o.status),fac:o=>(o.needs_cut||ED(o).some(e=>e.cut_removed))&&(CX(o)||HOLD(o)||!['review','rejected'].includes(o.status)),drv:o=>['out','delivered'].includes(o.status)};
 const EMPTY={rep:'لا توجد أوردرات بعد.',acc:'لا توجد أوردرات للمراجعة.',wh:'لا توجد أوردرات للتجهيز.',route:'لا توجد أوردرات في خط السير.',fac:'لا توجد أوامر قص.',drv:'لا توجد أوردرات للتسليم.'};
 let CFG={url:'https://azcjkqcgndejojcxkrmo.supabase.co',key:'sb_publishable_tJxjv29XPNek7gPngAE-lA_nauQcYDo'};
 let db=null,ME=null,R='rep',ORD=[],WHS=[],DRV=[],cur=null,draft=null,viewing=false;
@@ -881,21 +885,23 @@ async function enter(user){
 let LATEST=null;
 const SEL='id,customer_name,customer_address,status,needs_cut,cut_done,driver_name,driver_phone,eta,issued_on,ship_on,created_at,updated_at,reject_reason,reviewer_name,warehouses(name)';
 // أعمدة الإلغاء؛ لو ملف cancel-order.sql لم يُشغَّل بعد يعمل التطبيق كالسابق بدون زر الإلغاء
-let HASC=true,HASE=true;
+let HASC=true,HASE=true,HASR=true;
 const CXDAYS=7;
-const sel=()=>SEL+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'');
+const sel=()=>SEL+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'');
 async function load(auto){
  const t0=dayStart(0).toISOString();
  const oldQ=HASC?'and(status.in.(review,approved,ready,out),cancelled_at.is.null),cancelled_at.gte.'+dayStart(CXDAYS).toISOString():'status.in.(review,approved,ready,out)';
  const [qa,qb]=await Promise.all([
   db.from('orders').select(sel()).gte('created_at',t0).order('id',{ascending:false}).limit(1000),
-  db.from('orders').select(sel()).lt('created_at',t0).or(oldQ+',updated_at.gte.'+t0).order('id',{ascending:false}).limit(300)]);
+  db.from('orders').select(sel()).lt('created_at',t0).or(oldQ+',updated_at.gte.'+t0).order('updated_at',{ascending:false}).order('id',{ascending:false}).limit(300)]);
  const error=qa.error||qb.error;
+ if(error&&HASR&&/recheck/i.test(error.message||'')){HASR=false;return load(auto)}
  if(error&&HASE&&/edits/i.test(error.message||'')){HASE=false;return load(auto)}
  if(error&&HASC&&(error.code==='42703'||/cancel/i.test(error.message||''))){HASC=false;return load(auto)}
  if(error){if(!auto)say('تعذر تحميل الأوردرات: '+error.message);return}
  const data=[...qa.data,...qb.data];
  checkAlerts(data);
+ if(auto&&cur!=null&&STOPR()&&data.some(o=>o.id==cur&&HOLD(o))){const n=cur;closeO();say('تم تعديل الأوردر #'+n+' وتوقف العمل عليه حتى يوافق المحاسب')}
  const busy=auto&&(cur!=null||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))||[...document.querySelectorAll('#panel input,#panel textarea')].some(i=>i.value));
  if(busy){LATEST=withArc(data);return}
  LATEST=null;ORD=withArc(data);paint();
@@ -905,7 +911,9 @@ let ARC_DAY=null,ARC={},OLD_OPEN=true,ARC_OPEN=false,REJ=null,REJTXT='',CAN=null
 function dayStart(k){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(k||0));return d}
 const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayName=d=>d.toLocaleDateString('ar-EG',{weekday:'long'});
-const isToday=o=>new Date(o.created_at)>=dayStart(0);
+// وقت ظهور الأوردر في القائمة: آخر تعديل أو إلغاء، وإلا فوقت إنشائه
+const topAt=o=>Math.max(...[o.created_at,o.cancelled_at,(ED(o).slice(-1)[0]||{}).at].map(x=>x&&+new Date(x)||0));
+const isToday=o=>topAt(o)>=+dayStart(0);
 const OPEN_ST=['review','approved','ready','out'];
 const needsMe=o=>!CX(o)&&(TASK[R]?TASK[R](o):OPEN_ST.includes(o.status));
 function withArc(data){const m=new Map(data.map(o=>[o.id,o]));Object.values(ARC).forEach(r=>r.forEach(o=>{if(!m.has(o.id))m.set(o.id,o)}));return [...m.values()]}
@@ -922,10 +930,12 @@ function arcBody(){
  const L=rows.filter(SHOW[R]);
  return '<h3>'+dayName(dd)+' '+fmt(ARC_DAY)+' — '+L.length+' أوردر</h3>'+(L.map(card).join('')||'<p class="em">لا توجد أوردرات في هذا اليوم.</p>')}
 function listHTML(){
- const vis=ORD.filter(SHOW[R]),today=vis.filter(isToday),old=vis.filter(o=>!isToday(o)&&needsMe(o)),t=dayStart(0);
+ const vis=ORD.filter(SHOW[R]).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),today=vis.filter(isToday),old=vis.filter(o=>!isToday(o)&&needsMe(o)),t=dayStart(0);
  let h='<h2>'+(R=='rep'?'أوردراتي':RN[R])+' — اليوم <small>'+dayName(t)+' '+fmt(dayKey(t))+' • '+today.length+'</small></h2>'+(today.map(card).join('')||'<p class="em">لا توجد أوردرات اليوم.</p>');
  if(old.length){const ttl='⏳ أوردرات سابقة تنتظر إجراءً <b>'+old.length+'</b>';
   h+=R=='rep'?'<details class="old"'+(OLD_OPEN?' open':'')+'><summary>'+ttl+'</summary>'+old.map(card).join('')+'</details>':'<section class="old"><div class="oh">'+ttl+'</div>'+old.map(card).join('')+'</section>'}
+ const hld=STOPR()?vis.filter(o=>HOLD(o)&&!isToday(o)):[];
+ if(hld.length)h+='<section class="old"><div class="oh">⏸ أوردرات سابقة متوقفة عند المحاسب <b>'+hld.length+'</b></div>'+hld.map(card).join('')+'</section>';
  const cxo=vis.filter(o=>CX(o)&&!isToday(o)&&new Date(o.cancelled_at)>=dayStart(CXDAYS));
  if(cxo.length)h+='<section class="old cxs"><div class="oh">🚫 أوردرات سابقة أُلغيت مؤخراً <b>'+cxo.length+'</b></div>'+cxo.map(card).join('')+'</section>';
  const chips=[];
@@ -955,6 +965,9 @@ async function act(id,a,reason){let p={};
  if(a=='reject')p={reason};
  if(a=='dispatch'){const n=$('#dn'+id).value.trim(),ph=$('#dp'+id).value.trim(),e=dayFmt($('#dt'+id).value);if(!n||!ph||!e){say('اكتب اسم المندوب ورقمه واختر اليوم والتاريخ');return}p={driver_name:n,driver_phone:ph,eta:e}}
  say('جارٍ التنفيذ…');
+ if(a=='approve'&&HASE){const seen=ED(ORD.find(x=>x.id==id)||{}).length,q=await db.from('orders').select('edits').eq('id',id).single();
+  if(q.error){say('تعذر التنفيذ: '+q.error.message);return}
+  if(ED(q.data).length!==seen){closeO();await load();say('تم تعديل الأوردر #'+id+' قبل موافقتك. راجع التعديل ثم وافق');return}}
  const {error}=await db.rpc('advance_order',{p_id:id,act:a,p});
  if(error){say('تعذر التنفيذ: '+error.message);return}
  REJ=null;REJTXT='';closeO();kick();await load();say('تم ✓')}
@@ -974,7 +987,7 @@ async function editO(id,ok){const o=await openO(id);if(!o)return;
  EDW=null;EDIT={id,cut:!!o.cut_done,n:ED(o).length,base:eState()};
  $('#lp').readOnly=o.status!='review';
  tb.querySelectorAll('input').forEach(i=>i.dataset.p=i.value);
- $('#ebar').innerHTML='<b>ماذا عدّلت؟ (مطلوب)</b><textarea id="enote" placeholder="اكتب ما عدّلته: كمية أو سعر أو صنف. مثال: زودت كمية الصنف الأول"></textarea><small>هذه الملاحظة يراها المخزن والمصنع وخط السير، فلا تكتب فيها أرقام الأسعار. وإذا غيّرت كمية أو سعراً فراجع خانة «قيمة البضاعة».</small><div class="acts"><button data-a="esave">حفظ التعديل</button><button class="sec" data-a="close">تراجع بدون حفظ</button></div>';
+ $('#ebar').innerHTML='<b>ماذا عدّلت؟ (مطلوب)</b><textarea id="enote" placeholder="اكتب ما عدّلته: كمية أو سعر أو صنف. مثال: زودت كمية الصنف الأول"></textarea><small>هذه الملاحظة يراها المخزن والمصنع وخط السير، فلا تكتب فيها أرقام الأسعار. وإذا غيّرت كمية أو سعراً فراجع خانة «قيمة البضاعة». بعد الحفظ يعود الأوردر إلى المحاسب ليوافق عليه من جديد، ويتوقف العمل عليه حتى يوافق.</small><div class="acts"><button data-a="esave">حفظ التعديل</button><button class="sec" data-a="close">تراجع بدون حفظ</button></div>';
  paint()}
 // تغيير صنف مضاف للقص ينعكس على سطره في أمر القص، ما لم يكن السطر مختلفاً عنه عمداً
 tb.addEventListener('input',e=>{if(!EDIT)return;const td=e.target.closest('td'),tr=e.target.closest('tr'),p=e.target.dataset.p??'';e.target.dataset.p=e.target.value;
@@ -994,7 +1007,7 @@ async function saveEdit(btn){const s=eState(),b=EDIT.base,id=EDIT.id,note=$('#en
  if(error){
   if(/CUT_NOW/.test(error.message)){EDIT.cut=true;paint();window.scrollTo(0,0);say('المصنع قصّ الأوردر أثناء تعديلك. اقرأ التنبيه، ثم اضغط «حفظ التعديل» مرة أخرى إذا أردت المتابعة');return}
   say('تعذر حفظ التعديل: '+error.message);return}
- closeO();await load();window.scrollTo(0,0);say('تم تعديل الأوردر #'+id+' ✓')}
+ closeO();await load();window.scrollTo(0,0);const n=ORD.find(x=>x.id==id);say(n&&['approved','ready'].includes(n.status)?'تم حفظ التعديل، لكن الأوردر #'+id+' لم يعد إلى المحاسب. أبلغ الأدمن':'تم تعديل الأوردر #'+id+' وإرساله إلى المحاسب للموافقة ✓')}
 const editHTML=o=>{const E=ED(o),e=E[E.length-1];if(!e)return '';const ac=E.some(x=>x.after_cut);
  return '<small class="edr">✎ أوردر تم تعديله'+(ac?' بعد القص':'')+(E.length>1?' ('+E.length+' مرات)':'')+' — '+esc((e.by||'')+': '+e.note)+'</small><small class="edl">'+esc(eLines(e,R=='fac'))+'</small>'};
 async function cancelO(id,reason){say('جارٍ الإلغاء…');
@@ -1003,6 +1016,7 @@ async function cancelO(id,reason){say('جارٍ الإلغاء…');
  CAN=null;REJTXT='';closeO();await load();say('تم إلغاء الأوردر #'+id+' ✓')}
 const cancelHTML=o=>CX(o)?'<small class="cxr">🚫 ملغي'+(o.cancelled_by_name?' — ألغاه: '+esc(o.cancelled_by_name):'')+(o.cancel_reason?' — السبب: '+esc(o.cancel_reason):'')+'</small>':'';
 function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-id="${o.id}" class="${c||''}">${t}</button>`;
+ if(HOLD(o)&&STOPR())return '<span class="bd w">'+HOLDT(o)+'</span>';
  if(!inSheet)h+=b('open',R=='fac'?'فتح أمر القص':'فتح أمر التشغيل','sec');
  if(CX(o))return h;
  if(R=='rep'&&HASE&&CAN_ED.includes(o.status)){
@@ -1024,7 +1038,7 @@ function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-i
 function lateInfo(o){
  if(CX(o))return null;
  const now=Date.now();
- if(o.status=='review'){const ms=now-new Date(o.created_at);return ms>30*60e3?{who:'المحاسب',ms}:null}
+ if(o.status=='review'){const le=ED(o).slice(-1)[0],ms=now-new Date(HOLD(o)&&le?le.at:o.created_at);return ms>30*60e3?{who:'المحاسب',ms}:null}
  const ms=now-new Date(o.updated_at||o.created_at),D=2*864e5;
  if(o.status=='approved')return ms>D?{who:(o.needs_cut&&!o.cut_done)?'المصنع':'المخزن',ms}:null;
  if(o.status=='ready')return ms>D?{who:'خط السير',ms}:null;
@@ -1034,7 +1048,7 @@ function reviewHTML(o){
  if(!o.reviewer_name||o.status=='review')return '';
  const rej=o.status=='rejected';
  return '<small class="rv">'+(rej?'✖ رفض: ':'✔ وافق: ')+esc(o.reviewer_name)+'</small>'+(rej&&o.reject_reason?'<small class="rvr">سبب الرفض: '+esc(o.reject_reason)+'</small>':'')}
-function card(o){const s=CX(o)?['ملغي','x']:ST[o.status],i=FLOW.indexOf(o.status);
+function card(o){const s=CX(o)?['ملغي','x']:HOLD(o)&&o.status=='review'?['مراجعة بعد التعديل','w']:ST[o.status],i=FLOW.indexOf(o.status);
  const L=lateInfo(o);
  return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}#${o.id} — ${esc(o.customer_name)}</b><span>${!CX(o)&&ED(o).length?(ED(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}<span class="bd ${s[1]}">${s[0]}</span></span></div>${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}<small>${esc((o.warehouses||{}).name||'')}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>مندوب التسليم: '+esc(o.driver_name)+(o.driver_phone?' ('+esc(o.driver_phone)+')':'')+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}<div class="stp">${FLOW.map((_,k)=>'<i class="'+(k<=Math.max(i,0)?'on':'')+'"></i>').join('')}</div><div class="acts">${acts(o,false)}</div></div>`}
 function paint(){
@@ -1082,14 +1096,14 @@ $('#rcfg').onclick=()=>scr('cfgS');
 const BASE_TITLE=document.title;
 const TASK={acc:o=>o.status=='review',wh:o=>o.status=='approved',fac:o=>o.needs_cut&&!o.cut_done&&['approved','ready'].includes(o.status),route:o=>o.status=='ready',drv:o=>o.status=='out'};
 const TMSG={
- acc:o=>'أوردر #'+o.id+' جديد للمراجعة المالية — '+o.customer_name,
+ acc:o=>'أوردر #'+o.id+(HOLD(o)?' تم تعديله ويحتاج موافقتك من جديد — ':' جديد للمراجعة المالية — ')+o.customer_name,
  wh:o=>'أوردر #'+o.id+' تمت الموافقة عليه وجاهز للتجهيز — '+o.customer_name,
  fac:o=>'أمر قص جديد للأوردر #'+o.id+' — '+o.customer_name,
  route:o=>'أوردر #'+o.id+' جاهز للشحن، حدّد مندوب التسليم — '+o.customer_name,
  drv:o=>'أوردر #'+o.id+' للتسليم — '+o.customer_name+(o.customer_address?' ('+o.customer_address+')':'')};
 const sigOf=o=>o.status+'|'+(o.cut_done?1:0)+(CX(o)?'|x':'')+(ED(o).length?'|e'+ED(o).length:'');
 const sBase=s=>s.replace(/\|e\d+$/,''),sEd=s=>+((/\|e(\d+)$/.exec(s)||[])[1]||0);
-const edMsg=o=>{const e=ED(o).slice(-1)[0];return '✎ تم تعديل أوردر #'+o.id+(e.after_cut?' بعد القص':'')+' — '+o.customer_name+' — '+e.note};
+const edMsg=o=>{const e=ED(o).slice(-1)[0];return '✎ تم تعديل أوردر #'+o.id+(e.after_cut?' بعد القص':'')+' — '+o.customer_name+' — '+e.note+(HOLD(o)&&STOPR()?' — أوقف العمل حتى يوافق المحاسب':'')};
 const cxMsg=o=>'🚫 تم إلغاء أوردر #'+o.id+' — '+o.customer_name+(o.cancel_reason?' — السبب: '+o.cancel_reason:'');
 function repMsg(o,old){
  const s=old.split('|')[0],n='أوردر #'+o.id+' — '+o.customer_name;
@@ -1104,11 +1118,11 @@ function checkAlerts(data){
  try{st=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
  const all={};data.forEach(o=>all[o.id]=sigOf(o));
  const tasks=AR&&TASK[AR]?data.filter(o=>!CX(o)&&TASK[AR](o)):[],tset=tasks.map(o=>o.id+'|'+sBase(sigOf(o)));
- let fresh=[];
+ let fresh=[];const nt=o=>AR=='acc'&&TASK.acc(o)&&!(st.t||[]).includes(o.id+'|'+sBase(sigOf(o)));
  if(st&&st.all){
-  if(AR=='rep')fresh=data.filter(o=>!CX(o)&&st.all[o.id]!==undefined&&sBase(st.all[o.id])!==sBase(all[o.id])).map(o=>repMsg(o,st.all[o.id]));
+  if(AR=='rep')fresh=data.filter(o=>!CX(o)&&o.status!='review'&&st.all[o.id]!==undefined&&sBase(st.all[o.id])!==sBase(all[o.id])).map(o=>repMsg(o,st.all[o.id]));
   else if(AR&&TASK[AR])fresh=tasks.filter(o=>!(st.t||[]).includes(o.id+'|'+sBase(sigOf(o)))).map(TMSG[AR]);
-  if(AR)fresh=data.filter(o=>{const e=ED(o).slice(-1)[0];return e&&!CX(o)&&st.all[o.id]!==undefined&&sEd(all[o.id])>sEd(st.all[o.id])&&e.uid!==ME.id&&SHOW[AR](o)&&(AR!='fac'||(e.cut_lines||[]).length)}).map(edMsg).concat(fresh);
+  if(AR)fresh=data.filter(o=>{const e=ED(o).slice(-1)[0];return e&&!CX(o)&&st.all[o.id]!==undefined&&sEd(all[o.id])>sEd(st.all[o.id])&&e.uid!==ME.id&&SHOW[AR](o)&&!nt(o)&&(AR!='fac'||HOLD(o)||(e.cut_lines||[]).length)}).map(edMsg).concat(fresh);
   if(AR)fresh=data.filter(o=>CX(o)&&o.cancelled_by!==ME.id&&SHOW[AR](o)&&st.all[o.id]!==all[o.id]).map(cxMsg).concat(fresh);
  }
  try{localStorage.setItem(key,JSON.stringify({all,t:tset}))}catch(e){}
@@ -1160,7 +1174,7 @@ $('#cmk').addEventListener('input',()=>{$('#mk').value=$('#cmk').value});
 boot();
 </script>
 
-<div id="ver">Version 2.5 - Developer <b>Ahmed Awd </b></div></div>
+<div id="ver">Version 2.7 - Developer <b>Ahmed Awd </b></div></div>
 <script>
 if("serviceWorker" in navigator){
  var had=!!navigator.serviceWorker.controller;
