@@ -910,7 +910,7 @@ async function act(id,a,reason){let p={};
 function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-id="${o.id}" class="${c||''}">${t}</button>`;
  if(!inSheet)h+=b('open',R=='fac'?'فتح أمر القص':'فتح أمر التشغيل','sec');
  if(R=='acc'&&o.status=='review'){
-  if(REJ==o.id)h+='<div class="rjbox"><textarea class="rjt" data-id="'+o.id+'" rows="3" placeholder="اكتب سبب الرفض (إجباري) — سيظهر للمندوب">'+esc(REJTXT)+'</textarea>'+b('rejgo','تأكيد الرفض','rj')+b('rejcancel','إلغاء','sec')+'</div>';
+  if(REJ==o.id)h+='<div class="rjbox"><textarea class="rjt" data-id="'+o.id+'" rows="3" placeholder="برجاء كتابة سبب الرفض لمساعدة المندوب علي تعديل الاوردر">'+esc(REJTXT)+'</textarea>'+b('rejgo','تأكيد الرفض','rj')+b('rejcancel','إلغاء','sec')+'</div>';
   else h+=b('approve','موافقة')+b('reject','رفض','rj')}
  if(R=='fac'&&o.needs_cut&&!o.cut_done)h+=b('cut_done','تم القص');
  if(R=='wh'&&o.status=='approved')h+=(o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>':b('ready','جاهز للشحن');
