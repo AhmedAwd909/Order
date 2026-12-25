@@ -178,9 +178,14 @@ section.cxs{border-right-color:#6b7280}section.cxs .oh b{background:#6b7280}
 .bd.ec{background:#c62828;color:#fff;font-weight:700}
 .wrn{flex:1 1 100%;background:#c62828;color:#fff;border-radius:10px;padding:12px 14px;font-weight:700;line-height:1.7;margin:8px 0}
 .edb:empty{display:none}
-.edb{background:#fff3cd;border:2px solid #d97706;color:#7c3a00;padding:8px 12px;margin-bottom:10px;font-size:14px;line-height:1.7}
+.edb{margin-bottom:8px}
+.edtg{background:#fff3cd;color:#7c3a00;border:1px solid #d97706;padding:3px 12px;font-size:14px;border-radius:999px}
+.edx{display:none;background:#fff3cd;border:2px solid #d97706;color:#7c3a00;padding:8px 12px;margin-top:6px;font-size:14px;line-height:1.7}
+#stage.sed .edx{display:block}
+#stage:not(.sed) .edg{display:none}
+#ctel,#mgt{text-align:right}
 .edb b{font-size:18px;display:block}
-.sheet tr.edt td:not(.c):not(.x),.sheet tr.edt td input{background:#ffe9a8}
+#stage.sed .sheet tr.edt td:not(.c):not(.x),#stage.sed .sheet tr.edt td input{background:#ffe9a8}
 .edg{font-size:13px;font-weight:700;color:#9a3412;padding:0 6px 5px;text-align:right}
 #stage.edm .xb{display:none}
 #ebar{max-width:820px;margin:0 auto 24px;padding:12px;background:var(--bar);border-radius:10px;border:2px solid #d97706}
@@ -849,7 +854,9 @@ function markRow(r,x,prev){
  r.cells[3].appendChild(d)}
 const eWhen=e=>new Date(e.at).toLocaleString('ar-EG',{day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'});
 function banner(el,o,cut){const E=ED(o);if(!E.length)return;
- el.innerHTML='<b>✎ أوردر تم تعديله'+(E.some(e=>e.after_cut)?' بعد القص':'')+'</b>'+E.map(e=>'<div>'+esc(eWhen(e)+' — '+(e.by||'')+': '+e.note)+'<br>'+esc(eLines(e,cut))+'</div>').join('')}
+ el.innerHTML='<button type="button" class="edtg xhide" data-a="edtog" aria-expanded="false"></button><div class="edx"><b>✎ أوردر تم تعديله'+(E.some(e=>e.after_cut)?' بعد القص':'')+'</b>'+E.map(e=>'<div>'+esc(eWhen(e)+' — '+(e.by||'')+': '+e.note)+'<br>'+esc(eLines(e,cut))+'</div>').join('')+'</div>';el.querySelector('.edtg').dataset.t=(E.some(e=>e.after_cut)?'التعديل بعد القص':'التعديل')+(E.length>1?' ('+E.length+')':'');showEd(false)}
+// تفاصيل التعديل مخفية حتى يضغط المستخدم على الزر، والملف المُصدَّر يطابق المعروض
+function showEd(on){$('#stage').classList.toggle('sed',on);document.querySelectorAll('.edtg').forEach(b=>{b.textContent=(on?'إخفاء ':'عرض ')+b.dataset.t;b.setAttribute('aria-expanded',on)})}
 const eLines=(e,cut)=>cut?((e.cut_lines||[]).join(' • ')||'لم يتغير أمر القص'):[...(e.lines||[]),...((e.cut_lines||[]).length?['أمر القص']:[])].join(' • ');
 function showDb(o,it,cu){const f=one(o.order_finance)||{};blank();
  $('#wao').checked=!!o.wa_optin;$('#cn').value=o.customer_name||'';$('#ctel').value=o.customer_phone||'';$('#cadr').value=o.customer_address||'';$('#mgn').value=o.manager_name||'';$('#mgt').value=o.manager_phone||'';
@@ -1071,6 +1078,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  const a=b.dataset.a,id=+b.dataset.id;
  if(a=='submit')return submitO();
  if(a=='close'){closeO();paint();return}
+ if(a=='edtog')return showEd(!$('#stage').classList.contains('sed'));
  if(a=='open')return openO(id);
  if(a=='day')return loadDay(b.dataset.day);
  if(a=='reject'){REJ=id;REJTXT='';paint();setTimeout(()=>{const x=document.querySelector('.rjt[data-id="'+id+'"]');if(x)x.focus()},50);return}
@@ -1174,7 +1182,7 @@ $('#cmk').addEventListener('input',()=>{$('#mk').value=$('#cmk').value});
 boot();
 </script>
 
-<div id="ver">Version 2.7 - Developer <b>Ahmed Awd </b></div></div>
+<div id="ver">Version 2.8 - Developer <b>Ahmed Awd </b></div></div>
 <script>
 if("serviceWorker" in navigator){
  var had=!!navigator.serviceWorker.controller;
