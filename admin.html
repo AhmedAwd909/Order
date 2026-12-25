@@ -36,6 +36,11 @@ button.d{background:transparent;color:var(--bad);border:1px solid var(--bad)}
 <section id="lg"><h2>تسجيل الدخول</h2><div class="row"><input id="em" type="email" placeholder="البريد الإلكتروني" dir="ltr"><input id="pw" type="password" placeholder="كلمة المرور" dir="ltr"><button id="go">دخول</button></div></section>
 <div id="app" hidden>
 <section><h2>الأوردرات حسب الحالة</h2><div class="st" id="st"></div></section>
+<section><h2>مسح الأوردرات</h2>
+<p style="font-size:13px;margin:0 0 8px">المسح نهائي ولا يمكن التراجع عنه، ويشمل الأصناف والحسابات وأمر القص.</p>
+<div class="row"><input id="oq" type="text" placeholder="رقم الأوردر أو اسم العميل"><select id="os"></select><button id="of">بحث</button></div>
+<div class="row"><label><input type="checkbox" id="oa"> تحديد كل المعروض</label><button class="d" id="od" disabled>مسح المحدد</button></div>
+<div id="ol"></div><button id="om" hidden>عرض المزيد</button></section>
 <section><h2>المخازن</h2><div class="row"><input id="nw" type="text" placeholder="اسم مخزن جديد"><input id="na" type="text" placeholder="العنوان (اختياري)"><button id="aw">إضافة مخزن</button></div><div id="wl"></div></section>
 <section><h2>رسائل واتساب</h2><div class="row" style="border:0"><button id="snd">إرسال المعلّق الآن</button><span style="font-size:13px">آخر 30 رسالة</span></div><div id="ml"></div></section>
 <section><h2>استيراد مستخدمين من ملف</h2>
@@ -75,7 +80,7 @@ $('#go').onclick=async()=>{
   if(!p||p.role!=='admin'||!p.active){say('هذا الحساب ليس أدمن مفعّلاً');await db.auth.signOut();return}
   $('#lg').hidden=true;$('#app').hidden=false;say('');load();
 };
-async function load(){await loadWh();await loadUsers();await loadStats();await loadMsgs()}
+async function load(){await loadWh();await loadUsers();await loadStats();await loadOrders();await loadMsgs()}
 async function loadMsgs(){
   const {data,error}=await db.from('notifications').select('id,order_id,audience,template,status,error').not('template','is',null).order('id',{ascending:false}).limit(30);
   if(error){return}
@@ -197,6 +202,43 @@ $('#imgo').onclick=async()=>{
   if(good.length){const sc=()=>dl('بيانات-الدخول.csv',[['السطر','اسم الدخول','كلمة المرور']].concat(good.map(x=>[x.row,x.email,x.password])).map(csvLine).join('\r\n'));$('#imdl').onclick=sc;sc()}
   say(bad.length?'اكتمل الاستيراد مع بعض الأخطاء':'اكتمل الاستيراد ✓');
   $('#imf').value='';IMP=[];loadUsers();
+};
+/* ===== مسح الأوردرات ===== */
+let OL=[],OSEL=new Set(),OQ={q:'',s:''},OSEQ=0;
+const OPAGE=50;
+$('#os').innerHTML='<option value="">كل الحالات</option>'+Object.entries({...ST,cancelled:'ملغي'}).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+async function loadOrders(more){
+  const seq=++OSEQ;
+  if(!more){OQ={q:$('#oq').value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),s:$('#os').value};OSEL.clear();OL=[];drawOrders(false)}
+  let q=db.from('orders').select('id,customer_name,status,created_at,cancelled_at').order('id',{ascending:false}).limit(OPAGE);
+  if(more&&OL.length)q=q.lt('id',OL[OL.length-1].id);
+  const n=OQ.q.replace(/^#/,'');
+  if(/^\d{1,9}$/.test(n))q=q.eq('id',+n);else if(OQ.q)q=q.ilike('customer_name','%'+OQ.q.replace(/[\\%_]/g,'\\$&')+'%');
+  if(OQ.s==='cancelled')q=q.not('cancelled_at','is',null);else if(OQ.s)q=q.eq('status',OQ.s).is('cancelled_at',null);
+  const {data,error}=await q;
+  if(seq!==OSEQ)return;
+  if(error){say('تعذر تحميل الأوردرات: '+error.message);return}
+  OL=OL.concat(data);drawOrders(data.length===OPAGE);
+}
+function drawOrders(more){
+  $('#ol').innerHTML=OL.map(o=>`<div class="row"><label><input type="checkbox" data-o="${o.id}" ${OSEL.has(o.id)?'checked':''}> <b>#${o.id}</b> — ${esc(o.customer_name)}</label><span>${o.cancelled_at?'ملغي':ST[o.status]||esc(o.status)}</span><small>${new Date(o.created_at).toLocaleDateString('ar-EG')}</small></div>`).join('')||'<p>لا توجد أوردرات.</p>';
+  $('#om').hidden=!more;selOrders();
+}
+function selOrders(){
+  $('#od').disabled=!OSEL.size;$('#od').textContent='مسح المحدد'+(OSEL.size?' ('+OSEL.size+')':'');
+  $('#oa').checked=!!OL.length&&OSEL.size===OL.length;
+}
+$('#of').onclick=()=>loadOrders();$('#os').onchange=()=>loadOrders();$('#om').onclick=()=>loadOrders(true);
+$('#oq').onkeydown=e=>{if(e.key==='Enter')loadOrders()};
+$('#ol').addEventListener('change',e=>{const id=+e.target.dataset.o;if(!id)return;e.target.checked?OSEL.add(id):OSEL.delete(id);selOrders()});
+$('#oa').onchange=e=>{OSEL=new Set(e.target.checked?OL.map(o=>o.id):[]);document.querySelectorAll('[data-o]').forEach(c=>c.checked=e.target.checked);selOrders()};
+$('#od').onclick=async()=>{
+  const L=OL.filter(o=>OSEL.has(o.id));if(!L.length)return;
+  if(!confirm('مسح '+(L.length===1?'هذا الأوردر':L.length+' أوردر')+' نهائياً؟ لا يمكن التراجع.\n\n'+L.slice(0,8).map(o=>'#'+o.id+' — '+o.customer_name).join('\n')+(L.length>8?'\n… و'+(L.length-8)+' غيرها':'')))return;
+  $('#od').disabled=true;say('جارٍ المسح…');
+  const {data,error}=await db.rpc('admin_delete_orders',{p_ids:L.map(o=>o.id)});
+  if(error){say(error.code==='PGRST202'?'شغّل ملف admin-delete-orders.sql في Supabase أولاً':'تعذر المسح: '+error.message);selOrders();return}
+  await loadOrders();await loadStats();await loadMsgs();say('تم مسح '+data+' أوردر ✓');
 };
 async function loadStats(){
   let {data,error}=await db.from('orders').select('status,cancelled_at');
