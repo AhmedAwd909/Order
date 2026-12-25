@@ -141,6 +141,8 @@ section.old>.oc.late{border-color:#dc262666}
 .rjt{width:100%;min-height:72px;font:inherit;padding:8px;border-radius:8px;border:1px solid #dc2626;background:transparent;color:var(--fg)}
 .oc small.rv{font-size:12px;opacity:.85}
 .oc small.rvr{font-size:12px;color:#dc2626;font-weight:600}
+#ver{position:fixed;bottom:2px;left:6px;font-size:10px;opacity:.5;pointer-events:none;z-index:50}
+#upd{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:3000;background:#0b6e99;color:#fff;padding:12px;border-radius:10px;text-align:center;font-weight:700;cursor:pointer;box-shadow:0 4px 16px #0006}
 .oc{background:var(--bar);border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 6px #0002}
 .oc .tp{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .oc small{display:block;opacity:.8;margin-top:2px}
@@ -1039,6 +1041,19 @@ window.addEventListener('online',()=>{if(ME)load(true)});
 $('#cmk').addEventListener('input',()=>{$('#mk').value=$('#cmk').value});
 boot();
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+<div id="ver">إصدار 17</div>
+<script>
+if("serviceWorker" in navigator){
+ var had=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register("sw.js").then(function(reg){
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)reg.update().catch(function(){})});
+ }).catch(function(){});
+ navigator.serviceWorker.addEventListener("controllerchange",function(){
+  if(!had)return;
+  if(document.getElementById("upd"))return;
+  var b=document.createElement("div");b.id="upd";b.textContent="🔄 يوجد تحديث للتطبيق — اضغط هنا لإعادة التحميل";
+  b.onclick=function(){location.reload()};document.body.appendChild(b)});
+}
+</script>
 </body>
 </html>
