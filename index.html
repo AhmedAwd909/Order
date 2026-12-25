@@ -117,6 +117,7 @@ details[open]>summary::after{transform:rotate(180deg)}
 details.old summary b{background:#d97706;color:#fff;border-radius:999px;padding:0 9px;font-size:13px}
 details.old>.oc{margin:0 10px 10px;box-shadow:none;border:1px solid #8883}
 details.arc .oc{box-shadow:none;border:1px solid #8883}
+details.arc .oc.late{border-color:#dc262666}
 .dchips{display:flex;gap:8px;overflow-x:auto;padding:0 12px 10px}
 .dchip{flex:none;background:transparent;color:var(--fg);border:1px solid #8887;display:flex;flex-direction:column;align-items:center;padding:6px 12px;line-height:1.3}
 .dchip small{font-weight:400;opacity:.75}
@@ -128,6 +129,18 @@ details.arc .oc{box-shadow:none;border:1px solid #8883}
 .dpick input{padding:6px;border:1px solid #8888;border-radius:8px;background:transparent;color:var(--fg);font:inherit}
 #arcbody{padding:0 10px 10px}
 #arcbody h3{font-size:15px;margin:6px 2px}
+.oc.late{border:1px solid #dc262666}
+.rd{display:inline-block;width:10px;height:10px;border-radius:50%;background:#dc2626;margin-left:6px;box-shadow:0 0 0 3px #dc262633}
+.oc small.lt{color:#dc2626;font-weight:700;opacity:1}
+section.old{background:var(--bar);border-radius:10px;border-right:4px solid #d97706;margin:10px 0 14px;box-shadow:0 1px 6px #0002}
+section.old .oh{padding:12px;font-weight:700;display:flex;align-items:center;gap:8px}
+section.old .oh b{background:#d97706;color:#fff;border-radius:999px;padding:0 9px;font-size:13px}
+section.old>.oc{margin:0 10px 10px;box-shadow:none;border:1px solid #8883}
+section.old>.oc.late{border-color:#dc262666}
+.rjbox{flex:1 1 100%;display:flex;flex-direction:column;gap:8px}
+.rjt{width:100%;min-height:72px;font:inherit;padding:8px;border-radius:8px;border:1px solid #dc2626;background:transparent;color:var(--fg)}
+.oc small.rv{font-size:12px;opacity:.85}
+.oc small.rvr{font-size:12px;color:#dc2626;font-weight:600}
 .oc{background:var(--bar);border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 6px #0002}
 .oc .tp{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .oc small{display:block;opacity:.8;margin-top:2px}
@@ -821,7 +834,7 @@ async function enter(user){
  $('#whl').innerHTML=WHS.filter(x=>x.active).map(x=>'<option value="'+esc(x.name)+'">').join('');
  blank();scr('appS');nbtn();live();await load()}
 let LATEST=null;
-const SEL='id,customer_name,customer_address,status,needs_cut,cut_done,driver_name,driver_phone,eta,issued_on,ship_on,created_at,warehouses(name)';
+const SEL='id,customer_name,customer_address,status,needs_cut,cut_done,driver_name,driver_phone,eta,issued_on,ship_on,created_at,updated_at,reject_reason,reviewer_name,warehouses(name)';
 async function load(auto){
  const t0=dayStart(0).toISOString();
  const [qa,qb]=await Promise.all([
@@ -831,12 +844,12 @@ async function load(auto){
  if(error){if(!auto)say('تعذر تحميل الأوردرات: '+error.message);return}
  const data=[...qa.data,...qb.data];
  checkAlerts(data);
- const busy=auto&&(cur!=null||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))||[...document.querySelectorAll('#panel input')].some(i=>i.value));
+ const busy=auto&&(cur!=null||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))||[...document.querySelectorAll('#panel input,#panel textarea')].some(i=>i.value));
  if(busy){LATEST=withArc(data);return}
  LATEST=null;ORD=withArc(data);paint();
  if(ARC_DAY)loadDay(ARC_DAY,true)}
 /* ===== عرض أوردرات اليوم + الأيام السابقة ===== */
-let ARC_DAY=null,ARC={},OLD_OPEN=true,ARC_OPEN=false;
+let ARC_DAY=null,ARC={},OLD_OPEN=true,ARC_OPEN=false,REJ=null,REJTXT='';
 function dayStart(k){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(k||0));return d}
 const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayName=d=>d.toLocaleDateString('ar-EG',{weekday:'long'});
@@ -859,11 +872,13 @@ function arcBody(){
 function listHTML(){
  const vis=ORD.filter(SHOW[R]),today=vis.filter(isToday),old=vis.filter(o=>!isToday(o)&&needsMe(o)),t=dayStart(0);
  let h='<h2>'+(R=='rep'?'أوردراتي':RN[R])+' — اليوم <small>'+dayName(t)+' '+fmt(dayKey(t))+' • '+today.length+'</small></h2>'+(today.map(card).join('')||'<p class="em">لا توجد أوردرات اليوم.</p>');
- if(old.length)h+='<details class="old"'+(OLD_OPEN?' open':'')+'><summary>⏳ أوردرات سابقة تنتظر إجراءً <b>'+old.length+'</b></summary>'+old.map(card).join('')+'</details>';
+ if(old.length){const ttl='⏳ أوردرات سابقة تنتظر إجراءً <b>'+old.length+'</b>';
+  h+=R=='rep'?'<details class="old"'+(OLD_OPEN?' open':'')+'><summary>'+ttl+'</summary>'+old.map(card).join('')+'</details>':'<section class="old"><div class="oh">'+ttl+'</div>'+old.map(card).join('')+'</section>'}
  const chips=[];
  for(let k=1;k<=14;k++){const d=dayStart(k),key=dayKey(d);chips.push('<button class="dchip" data-a="day" data-day="'+key+'" aria-pressed="'+(key===ARC_DAY)+'">'+(k==1?'أمس':dayName(d))+'<small>'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'</small></button>')}
  h+='<details class="arc"'+(ARC_OPEN?' open':'')+'><summary>📅 أوردرات الأيام السابقة</summary><div class="dchips">'+chips.join('')+'</div><div class="dpick">أو اختر تاريخاً: <span class="dw"><input type="date" id="arcd" max="'+dayKey(dayStart(1))+'" value="'+(ARC_DAY||'')+'"><span class="dv xhide">'+(ARC_DAY?fmt(ARC_DAY):'اختر التاريخ')+'</span></span></div><div id="arcbody">'+arcBody()+'</div></details>';
  return h}
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('rjt'))REJTXT=e.target.value});
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList)return;if(d.classList.contains('old'))OLD_OPEN=d.open;if(d.classList.contains('arc'))ARC_OPEN=d.open},true);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='arcd'&&e.target.value)loadDay(e.target.value)});
 async function openO(id){say('جارٍ التحميل…');
@@ -882,30 +897,47 @@ async function submitO(){const pl=payload(),w=findWh($('#lp').value);
  const {data,error}=await db.rpc('create_order',{p:pl});
  if(error){say('تعذر الإرسال: '+error.message);return}
  blank();kick();await load();say('تم إرسال الأوردر #'+data+' للمراجعة المالية ✓')}
-async function act(id,a){let p={};
+async function act(id,a,reason){let p={};
+ if(a=='reject')p={reason};
  if(a=='dispatch'){const n=$('#dn'+id).value.trim(),ph=$('#dp'+id).value.trim(),e=dayFmt($('#dt'+id).value);if(!n||!ph||!e){say('اكتب اسم المندوب ورقمه واختر اليوم والتاريخ');return}p={driver_name:n,driver_phone:ph,eta:e}}
  say('جارٍ التنفيذ…');
  const {error}=await db.rpc('advance_order',{p_id:id,act:a,p});
  if(error){say('تعذر التنفيذ: '+error.message);return}
- closeO();kick();await load();say('تم ✓')}
+ REJ=null;REJTXT='';closeO();kick();await load();say('تم ✓')}
 function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-id="${o.id}" class="${c||''}">${t}</button>`;
  if(!inSheet)h+=b('open',R=='fac'?'فتح أمر القص':'فتح أمر التشغيل','sec');
- if(R=='acc'&&o.status=='review')h+=b('approve','موافقة')+b('reject','رفض','rj');
+ if(R=='acc'&&o.status=='review'){
+  if(REJ==o.id)h+='<div class="rjbox"><textarea class="rjt" data-id="'+o.id+'" rows="3" placeholder="اكتب سبب الرفض (إجباري) — سيظهر للمندوب">'+esc(REJTXT)+'</textarea>'+b('rejgo','تأكيد الرفض','rj')+b('rejcancel','إلغاء','sec')+'</div>';
+  else h+=b('approve','موافقة')+b('reject','رفض','rj')}
  if(R=='fac'&&o.needs_cut&&!o.cut_done)h+=b('cut_done','تم القص');
  if(R=='wh'&&o.status=='approved')h+=(o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>':b('ready','جاهز للشحن');
  if(R=='route'&&o.status=='approved')h+='<span class="bd">قيد التجهيز</span>';
  if(R=='route'&&o.status=='ready'&&!inSheet)h+=`<input id="dn${o.id}" placeholder="اسم مندوب التسليم"><input id="dp${o.id}" type="tel" inputmode="tel" dir="ltr" placeholder="رقم المندوب"><input id="dt${o.id}" type="date"><span class="bd" id="dtv${o.id}">اختر اليوم والتاريخ</span>`+b('dispatch','إرسال للتسليم');
  if((R=='drv'||R=='route')&&o.status=='out')h+=b('deliver','تم التسليم');
  return h}
+/* ===== تأخير الأوردر: علامة حمراء ===== */
+function lateInfo(o){
+ const now=Date.now();
+ if(o.status=='review'){const ms=now-new Date(o.created_at);return ms>30*60e3?{who:'المحاسب',ms}:null}
+ const ms=now-new Date(o.updated_at||o.created_at),D=2*864e5;
+ if(o.status=='approved')return ms>D?{who:(o.needs_cut&&!o.cut_done)?'المصنع':'المخزن',ms}:null;
+ if(o.status=='ready')return ms>D?{who:'خط السير',ms}:null;
+ return null}
+function durTxt(ms){const m=Math.floor(ms/6e4);if(m<60)return m+' دقيقة';const h=Math.floor(m/60);if(h<48)return h+(h==1?' ساعة':h==2?' ساعتين':h<11?' ساعات':' ساعة');const d=Math.floor(h/24);return d==2?'يومين':d+' أيام'}
+function reviewHTML(o){
+ if(!o.reviewer_name||o.status=='review')return '';
+ const rej=o.status=='rejected';
+ return '<small class="rv">'+(rej?'✖ رفض: ':'✔ وافق: ')+esc(o.reviewer_name)+'</small>'+(rej&&o.reject_reason?'<small class="rvr">سبب الرفض: '+esc(o.reject_reason)+'</small>':'')}
 function card(o){const s=ST[o.status],i=FLOW.indexOf(o.status);
- return `<div class="oc"><div class="tp"><b>#${o.id} — ${esc(o.customer_name)}</b><span class="bd ${s[1]}">${s[0]}</span></div><small>${esc((o.warehouses||{}).name||'')}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>مندوب التسليم: '+esc(o.driver_name)+(o.driver_phone?' ('+esc(o.driver_phone)+')':'')+(o.eta?' — '+esc(o.eta):'')+'</small>':''}<div class="stp">${FLOW.map((_,k)=>'<i class="'+(k<=Math.max(i,0)?'on':'')+'"></i>').join('')}</div><div class="acts">${acts(o,false)}</div></div>`}
+ const L=lateInfo(o);
+ return `<div class="oc${L?' late':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}#${o.id} — ${esc(o.customer_name)}</b><span class="bd ${s[1]}">${s[0]}</span></div>${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}<small>${esc((o.warehouses||{}).name||'')}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>مندوب التسليم: '+esc(o.driver_name)+(o.driver_phone?' ('+esc(o.driver_phone)+')':'')+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${reviewHTML(o)}<div class="stp">${FLOW.map((_,k)=>'<i class="'+(k<=Math.max(i,0)?'on':'')+'"></i>').join('')}</div><div class="acts">${acts(o,false)}</div></div>`}
 function paint(){
  const adm=ME.role=='admin';
  $('#who').textContent=(ME.full_name||'')+' — '+(adm?'أدمن':RN[R]);
  $('#tabs').hidden=!adm;
  if(adm)$('#tabs').innerHTML=Object.keys(RN).map(k=>`<button data-r="${k}" aria-pressed="${k==R}">${RN[k]}</button>`).join('');
  let h='';
- if(cur!=null){const o=ORD.find(x=>x.id==cur)||{id:cur};h=`<h2>${R=='fac'?'أمر القص':'أمر التشغيل'} — أوردر #${cur}</h2><div class="acts">${o.status?acts(o,true):''}<button class="sec" data-a="close">رجوع</button></div>`}
+ if(cur!=null){const o=ORD.find(x=>x.id==cur)||{id:cur};h=`<h2>${R=='fac'?'أمر القص':'أمر التشغيل'} — أوردر #${cur}</h2>${o.status?reviewHTML(o):''}<div class="acts">${o.status?acts(o,true):''}<button class="sec" data-a="close">رجوع</button></div>`}
  else h=listHTML()+(R=='rep'?'<h2>أوردر جديد</h2>':'');
  $('#panel').innerHTML=h;
  const st=$('#stage');st.hidden=!(cur!=null||R=='rep');
@@ -919,6 +951,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  if(a=='close'){closeO();paint();return}
  if(a=='open')return openO(id);
  if(a=='day')return loadDay(b.dataset.day);
+ if(a=='reject'){REJ=id;REJTXT='';paint();setTimeout(()=>{const x=document.querySelector('.rjt[data-id="'+id+'"]');if(x)x.focus()},50);return}
+ if(a=='rejcancel'){REJ=null;REJTXT='';paint();return}
+ if(a=='rejgo'){const x=document.querySelector('.rjt[data-id="'+id+'"]'),v=x?x.value.trim():'';if(!v){say('اكتب سبب الرفض أولاً');if(x)x.focus();return}return act(id,'reject',v)}
  if(a=='refresh'){closeO();return load()}
  if(a=='logout'){stopLive();window.__lo=true;await db.auth.signOut();window.__lo=false;ME=null;closeO();scr('loginS');badge(0);return}
  act(id,a)});
@@ -941,7 +976,7 @@ const sigOf=o=>o.status+'|'+(o.cut_done?1:0);
 function repMsg(o,old){
  const s=old.split('|')[0],n='أوردر #'+o.id+' — '+o.customer_name;
  if(o.status==s)return 'تم قص '+n;
- return ({approved:'تمت الموافقة على '+n,rejected:'تم رفض '+n+'، راجعه مع الحسابات',ready:n+' جاهز للشحن',
+ return ({approved:'تمت الموافقة على '+n+(o.reviewer_name?' (بواسطة '+o.reviewer_name+')':''),rejected:'تم رفض '+n+(o.reject_reason?' — السبب: '+o.reject_reason:'، راجعه مع الحسابات'),ready:n+' جاهز للشحن',
   out:'خرج '+n+' للتسليم'+(o.driver_name?' — المندوب: '+o.driver_name+(o.driver_phone?' ('+o.driver_phone+')':'')+(o.eta?' — '+o.eta:''):''),
   delivered:'تم تسليم '+n})[o.status]||('تحديث على '+n);
 }
