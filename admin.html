@@ -199,9 +199,10 @@ $('#imgo').onclick=async()=>{
   $('#imf').value='';IMP=[];loadUsers();
 };
 async function loadStats(){
-  const {data}=await db.from('orders').select('status');
-  const n={};(data||[]).forEach(o=>n[o.status]=(n[o.status]||0)+1);
-  $('#st').innerHTML=Object.entries(ST).map(([k,v])=>`<div><b>${n[k]||0}</b>${v}</div>`).join('');
+  let {data,error}=await db.from('orders').select('status,cancelled_at');
+  if(error)({data}=await db.from('orders').select('status'));
+  const n={};(data||[]).forEach(o=>{const k=o.cancelled_at?'cancelled':o.status;n[k]=(n[k]||0)+1});
+  $('#st').innerHTML=Object.entries({...ST,cancelled:'ملغي'}).map(([k,v])=>`<div><b>${n[k]||0}</b>${v}</div>`).join('');
 }
 </script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
