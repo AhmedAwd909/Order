@@ -1052,15 +1052,20 @@ let HASC=true,HASE=true,HASR=true,HASP=true,HASF=true,HASD=true,HASN=true,HASS=t
  // HASN: ملف delivery-failed.sql؛ HASP: ملف daily-number-client-pickup.sql
 const CXDAYS=7;
 const sel=()=>SEL+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'')+(HASP?',client_pickup,daily_no,daily_on':'')+(HASF?',cut_no,cut_on':'')+(HASD?',customer_code,order_kind,ext_warehouse':'')+(HASN?',fail_reason,failed_at,failed_by_name':'')+(HASS?',shortages':'')+(HASQ?',rest,rest_at':'');
-// قائمة مناديب خط السير (ملف couriers.sql)؛ لو لم يُشغَّل بعد أو القائمة فارغة تبقى الكتابة اليدوية كالسابق
-let HASV=true;
+// قائمة خط السير: الموظفون المفعّلون بدور «مندوب تسليم» (ملف delivery-drivers.sql)؛ قبل تشغيله تبقى القائمة القديمة، ولو القائمة فارغة تبقى الكتابة اليدوية
+let HASV=true,HASU=true;
 async function loadDrv(){
- if(!HASV||!ME||!['admin','route'].includes(ME.role))return;
+ if(!ME||!['admin','route'].includes(ME.role))return;
+ if(HASU){const {data,error}=await db.rpc('delivery_drivers');
+  if(!error){DRV=data||[];return}
+  if(error.code!='PGRST202')return;
+  HASU=false}
+ if(!HASV)return;
  const {data,error}=await db.from('couriers').select('id,name,phone').eq('active',true).order('name');
  if(error){if(['PGRST205','42P01'].includes(error.code))HASV=false;return}
  DRV=data||[]}
 document.addEventListener('change',e=>{const m=/^dn(\d+)$/.exec(e.target.id||'');if(!m||e.target.tagName!='SELECT')return;
- const d=DRV.find(x=>x.id==e.target.value);$('#dp'+m[1]).value=d?d.phone:''});
+ const d=DRV.find(x=>x.id==e.target.value);const p=$('#dp'+m[1]);p.value=d&&d.phone||'';p.readOnly=!d||!!d.phone});
 async function load(auto){
  const t0=dayStart(0).toISOString();
  const oldQ=HASC?'and(status.in.(review,approved,ready,out),cancelled_at.is.null),cancelled_at.gte.'+dayStart(CXDAYS).toISOString():'status.in.(review,approved,ready,out)';

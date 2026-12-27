@@ -42,12 +42,11 @@ button.d{background:transparent;color:var(--bad);border:1px solid var(--bad)}
 <div class="row"><label><input type="checkbox" id="oa"> تحديد كل المعروض</label><button class="d" id="od" disabled>مسح المحدد</button></div>
 <div id="ol"></div><button id="om" hidden>عرض المزيد</button></section>
 <section><h2>المخازن</h2><div class="row"><input id="nw" type="text" placeholder="اسم مخزن جديد"><input id="na" type="text" placeholder="العنوان (اختياري)"><button id="aw">إضافة مخزن</button></div><div id="wl"></div></section>
-<section><h2>مناديب خط السير</h2><p style="font-size:13px;margin:0 0 8px">المناديب المفعّلون يظهرون لخط السير عند إرسال الأوردر للتسليم.</p><div class="row"><input id="cn" type="text" placeholder="اسم المندوب"><input id="cp" type="text" inputmode="tel" placeholder="رقم الهاتف" dir="ltr"><button id="ca">إضافة مندوب</button></div><div class="row"><label for="cif">استيراد من ملف Excel أو CSV:</label><input id="cif" type="file" accept=".xlsx,.xls,.csv"><button id="cigo" disabled>استيراد</button><a href="#" id="citpl">تحميل نموذج</a></div><p style="font-size:13px;margin:0 0 8px">الملف بعمودين: <b>الاسم، الهاتف</b>.</p><div id="cip"></div><div id="cl"></div></section>
 <section><h2>رسائل واتساب</h2><div class="row" style="border:0"><button id="snd">إرسال المعلّق الآن</button><span style="font-size:13px">آخر 30 رسالة</span></div><div id="ml"></div></section>
 <section><h2>استيراد مستخدمين من ملف</h2>
 <p style="font-size:13px;margin:0 0 8px">ملف Excel (xlsx) أو CSV بالأعمدة: <b>الاسم، الهاتف، الدور، البريد، كلمة المرور، المخزن</b>. البريد وكلمة المرور اختياريان: لو البريد فاضي يُستخدم رقم الهاتف كاسم دخول، ولو كلمة المرور فاضية تُولَّد تلقائياً. المخزن مطلوب لمستخدم المخزن والمصنع وخط السير. <a href="#" id="tpl">تحميل نموذج</a></p>
 <div class="row" style="border:0"><input id="imf" type="file" accept=".xlsx,.xls,.csv"><button id="imgo" disabled>استيراد</button></div><div id="imp"></div></section>
-<section><h2>المستخدمون</h2><p style="font-size:13px;margin:0 0 8px">أنشئ الحساب من لوحة Supabase (Authentication)، ثم فعّله هنا وحدد دوره.</p><div id="ul"></div></section>
+<section><h2>المستخدمون</h2><p style="font-size:13px;margin:0 0 8px">أضف أي موظف من هنا وحدد دوره. من دوره «مندوب تسليم» وحسابه مفعّل يظهر اسمه ورقمه تلقائياً في قائمة خط السير.</p><div class="row"><input id="un" type="text" placeholder="اسم الموظف"><input id="up" type="text" inputmode="tel" placeholder="رقم الهاتف" dir="ltr"><select id="ur" aria-label="الدور"></select><select id="uw" aria-label="المخزن" hidden></select><button id="ua">إضافة موظف</button></div><div id="ures"></div><div id="ul"></div></section>
 </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -81,7 +80,7 @@ $('#go').onclick=async()=>{
   if(!p||p.role!=='admin'||!p.active){say('هذا الحساب ليس أدمن مفعّلاً');await db.auth.signOut();return}
   $('#lg').hidden=true;$('#app').hidden=false;say('');load();
 };
-async function load(){await loadWh();await loadCour();await loadUsers();await loadStats();await loadOrders();await loadMsgs()}
+async function load(){await loadWh();await loadUsers();await loadStats();await loadOrders();await loadMsgs()}
 async function loadMsgs(){
   const {data,error}=await db.from('notifications').select('id,order_id,audience,template,status,error').not('template','is',null).order('id',{ascending:false}).limit(30);
   if(error){return}
@@ -117,49 +116,45 @@ $('#aw').onclick=async()=>{
   if(error){say('تعذرت الإضافة (قد يكون الاسم مكرراً)');return}
   $('#nw').value='';$('#na').value='';say('تمت إضافة المخزن ✓');loadWh();loadUsers();
 };
-/* ===== مناديب خط السير ===== */
-let CR=[];
+/* ===== إضافة موظف ===== */
 const cPhone=v=>{const s=String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g,'');return /^\+?\d{7,15}$/.test(s)?s:''};
-const cErr=e=>e.code==='23505'?'هذا المندوب مسجل بالفعل بنفس الرقم':'تعذر الحفظ: '+e.message;
-async function loadCour(){
-  const {data,error}=await db.from('couriers').select('*').order('name');
-  if(error){$('#cl').innerHTML='<p>'+(['PGRST205','42P01'].includes(error.code)?'شغّل ملف couriers.sql في Supabase أولاً.':'تعذر تحميل المناديب: '+esc(error.message))+'</p>';return}
-  CR=data;
-  $('#cl').innerHTML=data.map(c=>`<div class="row ${c.active?'':'off'}"><input type="text" value="${esc(c.name)}" aria-label="اسم المندوب" data-id="${c.id}" data-f="name"><input type="text" inputmode="tel" value="${esc(c.phone)}" aria-label="رقم الهاتف" dir="ltr" data-id="${c.id}" data-f="phone"><label><input type="checkbox" ${c.active?'checked':''} data-id="${c.id}" data-f="active"> مفعّل</label><button class="d" data-del="${c.id}">حذف</button></div>`).join('')||'<p>لا يوجد مناديب بعد.</p>';
+const needWh=r=>['warehouse','factory','route'].includes(r);
+async function fnErr(r){
+  let det='';
+  try{if(r.error&&r.error.context&&r.error.context.json){const j=await r.error.context.json();det=' ['+(r.error.context.status||'')+'] '+(j.error||j.message||j.msg||JSON.stringify(j))}}catch(e){}
+  return 'تعذر استدعاء الدالة: '+((r.error&&r.error.message)||(r.data&&r.data.error)||'')+det;
 }
-$('#ca').onclick=async()=>{
-  const name=$('#cn').value.trim(),phone=cPhone($('#cp').value);
-  if(!name){say('اكتب اسم المندوب');return}
-  if(!phone){say('اكتب رقم هاتف صحيحاً للمندوب');return}
-  const {error}=await db.from('couriers').insert({name,phone});
-  if(error){say(cErr(error));return}
-  $('#cn').value='';$('#cp').value='';say('تمت إضافة المندوب ✓');loadCour();
+$('#ur').innerHTML='<option value="">اختر الدور</option>'+Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#ur').onchange=()=>{$('#uw').hidden=!needWh($('#ur').value)};
+$('#ua').onclick=async()=>{
+  const full_name=$('#un').value.trim(),phone=cPhone($('#up').value),role=$('#ur').value,warehouse=needWh(role)?$('#uw').value:'';
+  if(!full_name){say('اكتب اسم الموظف');return}
+  if(!phone){say('اكتب رقم هاتف صحيحاً للموظف');return}
+  if(!role){say('اختر دور الموظف');return}
+  if(needWh(role)&&!warehouse){say('حدد المخزن لمستخدم المخزن أو المصنع أو خط السير');return}
+  $('#ua').disabled=true;$('#ures').innerHTML='';say('جارٍ إنشاء الحساب…');
+  let r;try{r=await db.functions.invoke('import-users',{body:{users:[{_n:1,full_name,phone,role,email:'',password:'',warehouse}]}})}catch(e){r={error:e}}
+  $('#ua').disabled=false;
+  const x=!r.error&&r.data&&r.data.results&&r.data.results[0];
+  if(!x){say(await fnErr(r));return}
+  if(x.status!=='ok'){say('تعذرت الإضافة: '+(x.error||''));return}
+  $('#ures').innerHTML=`<div class="row"><span>بيانات دخول ${esc(full_name)}:</span><b dir="ltr">${esc(x.email)}</b><span>كلمة المرور:</span><b dir="ltr">${esc(x.password)}</b><small>احتفظ بها الآن، كلمة المرور لا تظهر مرة أخرى.</small></div>`;
+  $('#un').value='';$('#up').value='';$('#ur').value='';$('#uw').value='';$('#uw').hidden=true;
+  await loadUsers();say('تمت إضافة الموظف ✓');
 };
-$('#cl').addEventListener('change',async e=>{
-  const t=e.target,id=t.dataset.id,f=t.dataset.f;if(!id)return;
-  const v=f==='active'?t.checked:f==='phone'?cPhone(t.value):t.value.trim();
-  if(f!=='active'&&!v){say(f==='name'?'اسم المندوب مطلوب':'رقم الهاتف غير صحيح');loadCour();return}
-  const {error}=await db.from('couriers').update({[f]:v}).eq('id',id);
-  say(error?cErr(error):'تم الحفظ ✓');loadCour();
-});
-$('#cl').addEventListener('click',async e=>{
-  const id=e.target.dataset.del;if(!id)return;
-  const c=CR.find(x=>x.id===id);
-  if(!confirm('حذف المندوب «'+c.name+'»؟ الأوردرات السابقة تحتفظ باسمه ورقمه.'))return;
-  const {error}=await db.from('couriers').delete().eq('id',id);
-  say(error?'تعذر الحذف: '+error.message:'تم الحذف ✓');loadCour();
-});
 async function loadUsers(){
   const {data,error}=await db.from('profiles').select('*').order('created_at');
   if(error){say('تعذر تحميل المستخدمين');return}
   const wo=id=>'<option value="">—</option>'+WH.filter(w=>w.active||w.id===id).map(w=>`<option value="${w.id}" ${w.id===id?'selected':''}>${esc(w.name)}</option>`).join('');
+  const uw=$('#uw').value;$('#uw').innerHTML='<option value="">اختر المخزن</option>'+WH.filter(w=>w.active).map(w=>`<option value="${esc(w.name)}">${esc(w.name)}</option>`).join('');$('#uw').value=uw;
   $('#ul').innerHTML=data.map(u=>`<div class="row ${u.active?'':'off'}" data-u="${u.id}"><input type="text" value="${esc(u.full_name)}" data-f="full_name"><input type="text" value="${esc(u.phone)}" placeholder="الهاتف" dir="ltr" data-f="phone"><select data-f="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===u.role?'selected':''}>${v}</option>`).join('')}</select><select data-f="warehouse_id">${wo(u.warehouse_id)}</select><label><input type="checkbox" data-f="active" ${u.active?'checked':''}> مفعّل</label><button data-save="${u.id}">حفظ</button></div>`).join('');
 }
 $('#ul').addEventListener('click',async e=>{
   const id=e.target.dataset.save;if(!id)return;
   const row=e.target.closest('[data-u]'),g=f=>row.querySelector('[data-f='+f+']');
   const role=g('role').value;
-  if((role==='warehouse'||role==='factory'||role==='route')&&!g('warehouse_id').value){say('حدد المخزن لمستخدم المخزن أو المصنع أو خط السير');return}
+  if(needWh(role)&&!g('warehouse_id').value){say('حدد المخزن لمستخدم المخزن أو المصنع أو خط السير');return}
+  if(role==='driver'&&g('active').checked&&!cPhone(g('phone').value)){say('اكتب رقم هاتف صحيحاً لمندوب التسليم، فهو يظهر لخط السير');return}
   const {error}=await db.from('profiles').update({full_name:g('full_name').value.trim(),phone:g('phone').value.trim()||null,role,warehouse_id:g('warehouse_id').value||null,active:g('active').checked}).eq('id',id);
   say(error?'تعذر الحفظ':'تم الحفظ ✓');loadUsers();
 });
@@ -190,7 +185,7 @@ function toUsers(rows){
     return {_n:n+2,full_name:g('name'),phone:ph,role:ROLE_MAP[rr]||ROLE_MAP[rr.toLowerCase()]||'',_role:rr,email:g('email'),password:g('password'),warehouse:g('wh')};
   });
 }
-const rowErr=u=>!u.full_name?'الاسم مفقود':!u.role?'الدور غير معروف «'+u._role+'»':(['warehouse','factory','route'].includes(u.role)&&!WH.some(w=>w.name.trim()===u.warehouse))?'المخزن غير موجود «'+u.warehouse+'»':!(u.email||u.phone)?'لا بريد ولا هاتف':'';
+const rowErr=u=>!u.full_name?'الاسم مفقود':!u.role?'الدور غير معروف «'+u._role+'»':(needWh(u.role)&&!WH.some(w=>w.name.trim()===u.warehouse))?'المخزن غير موجود «'+u.warehouse+'»':u.role==='driver'&&!cPhone(u.phone)?'رقم هاتف مندوب التسليم مفقود أو غير صحيح':!(u.email||u.phone)?'لا بريد ولا هاتف':'';
 function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 const csvLine=a=>a.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',');
 $('#tpl').onclick=e=>{e.preventDefault();dl('نموذج-المستخدمين.csv',[['الاسم','الهاتف','الدور','البريد','كلمة المرور','المخزن'],['أحمد علي','01012345678','مندوب مبيعات','','',''],['سيد محمد','01022223333','مندوب تسليم','','',''],['محمود حسن','01033334444','مخزن','','','اسم المخزن']].map(csvLine).join('\r\n'))};
@@ -223,9 +218,8 @@ $('#imgo').onclick=async()=>{
     const part=ok.slice(i,i+25);say('جارٍ الإنشاء… '+Math.min(i+25,ok.length)+' من '+ok.length);
     let r;try{r=await db.functions.invoke('import-users',{body:{users:part.map(u=>({_n:u._n,full_name:u.full_name,phone:u.phone,role:u.role,email:u.email,password:u.password,warehouse:u.warehouse}))}})}catch(e){r={error:e}}
     if(r.error||!r.data||!r.data.results){
-      let det='';
-      try{if(r.error&&r.error.context&&r.error.context.json){const j=await r.error.context.json();det=' ['+(r.error.context.status||'')+'] '+(j.error||j.message||j.msg||JSON.stringify(j))}}catch(e){}
-      res.push(...part.map(u=>({row:u._n,email:u.email,status:'error',error:'تعذر استدعاء الدالة: '+((r.error&&r.error.message)||(r.data&&r.data.error)||'')+det})));continue}
+      const er=await fnErr(r);
+      res.push(...part.map(u=>({row:u._n,email:u.email,status:'error',error:er})));continue}
     res.push(...r.data.results);
   }
   const good=res.filter(x=>x.status==='ok'),bad=res.filter(x=>x.status!=='ok');
@@ -235,53 +229,6 @@ $('#imgo').onclick=async()=>{
   if(good.length){const sc=()=>dl('بيانات-الدخول.csv',[['السطر','اسم الدخول','كلمة المرور']].concat(good.map(x=>[x.row,x.email,x.password])).map(csvLine).join('\r\n'));$('#imdl').onclick=sc;sc()}
   say(bad.length?'اكتمل الاستيراد مع بعض الأخطاء':'اكتمل الاستيراد ✓');
   $('#imf').value='';IMP=[];loadUsers();
-};
-/* ===== استيراد المناديب ===== */
-let CI=[];
-const cKey=c=>c.name+'|'+c.phone;
-function toCour(rows){
-  const nm=s=>String(s??'').replace(/\s+/g,' ').trim(),lc=s=>nm(s).toLowerCase();
-  const NC=[...IMP_COLS.name,'اسم المندوب','المندوب'],PC=[...IMP_COLS.phone,'رقم المندوب','رقم التليفون','رقم الموبايل','الرقم','رقم'];
-  let h=-1,ni=0,pi=1;
-  for(let i=0;i<Math.min(rows.length,10)&&h<0;i++){
-    const r=Array.from(rows[i],lc),n=r.findIndex(x=>NC.includes(x)),p=r.findIndex(x=>PC.includes(x));
-    if(n>=0&&p>=0){h=i;ni=n;pi=p}
-  }
-  // بدون عناوين: يُقبل الملف إذا كان أول عمود اسماً والثاني رقم هاتف
-  if(h<0&&!(rows[0]&&nm(rows[0][0])&&!cPhone(rows[0][0])&&cPhone(rows[0][1])))throw new Error('لم أجد عمودي «الاسم» و«الهاتف»');
-  const seen=new Set(CR.map(cKey));
-  return rows.map((r,i)=>({r,i})).slice(h+1).filter(({r})=>nm(r[ni])||nm(r[pi])).map(({r,i})=>{
-    const raw=nm(r[pi]);let phone=cPhone(raw);
-    if(/^1\d{9}$/.test(phone))phone='0'+phone; // Excel يحذف الصفر الأول من الأرقام
-    const c={n:i+1,name:nm(r[ni]),phone,err:''};
-    if(!c.name)c.err='الاسم مفقود';else if(!phone)c.err=raw?'رقم الهاتف غير صحيح «'+raw+'»':'رقم الهاتف مفقود';
-    else if(seen.has(cKey(c)))c.err='مكرر أو مسجل بالفعل';else seen.add(cKey(c));
-    return c});
-}
-$('#citpl').onclick=e=>{e.preventDefault();dl('نموذج-المناديب.csv',[['الاسم','الهاتف'],['سيد محمد','01022223333']].map(csvLine).join('\r\n'))};
-$('#cif').onchange=async e=>{
-  const f=e.target.files[0];CI=[];$('#cigo').disabled=true;$('#cip').innerHTML='';if(!f)return;
-  try{
-    let rows;
-    if(/\.xlsx?$/i.test(f.name)){
-      if(typeof XLSX==='undefined')throw new Error('مكتبة Excel لم تُحمَّل، استخدم ملف CSV');
-      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-      rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:'',blankrows:true});
-    }else rows=csvParse(await f.text());
-    await loadCour();CI=toCour(rows);
-  }catch(err){say('تعذّرت قراءة الملف: '+err.message);return}
-  const ok=CI.filter(c=>!c.err),bad=CI.filter(c=>c.err);say('');
-  $('#cip').innerHTML=`<p>سيُضاف: <b>${ok.length}</b> · لن يُضاف: <b>${bad.length}</b></p>`+
-    ok.slice(0,5).map(c=>`<div class="row"><span>${esc(c.name)}</span><span dir="ltr">${esc(c.phone)}</span></div>`).join('')+(ok.length>5?`<p style="font-size:13px">… و${ok.length-5} غيرهم</p>`:'')+
-    bad.map(c=>`<div class="row"><span>سطر ${c.n}</span><span>${esc(c.name)}</span><small>${esc(c.err)}</small></div>`).join('');
-  $('#cigo').disabled=!ok.length;
-};
-$('#cigo').onclick=async()=>{
-  const ok=CI.filter(c=>!c.err);if(!ok.length)return;
-  $('#cigo').disabled=true;say('جارٍ الاستيراد…');
-  const {error}=await db.from('couriers').upsert(ok.map(({name,phone})=>({name,phone})),{onConflict:'name,phone',ignoreDuplicates:true});
-  if(error){say(['PGRST205','42P01'].includes(error.code)?'شغّل ملف couriers.sql في Supabase أولاً.':'تعذر الاستيراد: '+error.message);$('#cigo').disabled=false;return}
-  CI=[];$('#cif').value='';$('#cip').innerHTML='';await loadCour();say('تم استيراد '+ok.length+' مندوب ✓');
 };
 /* ===== مسح الأوردرات ===== */
 let OL=[],OSEL=new Set(),OQ={q:'',s:''},OSEQ=0;
