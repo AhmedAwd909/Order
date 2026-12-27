@@ -228,6 +228,71 @@ section.cxs{border-right-color:#6b7280}section.cxs .oh b{background:#6b7280}
 .r label.cc{min-width:0;white-space:nowrap}.r input.cc{flex:0 0 110px;width:110px;text-align:center}
 #stage.dir #cut,#stage.dir .xc,#stage.dir .cutb{display:none}
 .bd.dsb{background:#7c3aed22;color:#7c3aed;font-weight:700}
+/* ===== أزرار أصغر + hover ===== */
+button{padding:7px 13px;font-size:14px;transition:filter .15s,box-shadow .15s,transform .15s}
+.sheet button{padding:9px 16px;font-size:16px}
+.sheet .cutb{padding:4px 8px;font-size:13px}
+.sheet .x button{padding:2px 6px}
+.sheet .edtg{padding:3px 12px;font-size:14px}
+.acts{gap:6px}
+.oc{transition:box-shadow .15s,transform .15s}
+.newo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;margin:4px 0 14px;font-size:16px;border-radius:10px}
+.newo i{font-style:normal;font-size:22px;line-height:1}
+@media(max-width:600px){
+button{padding:5px 10px;font-size:13px;border-radius:7px}
+.tabs{gap:5px;padding:6px 8px}.top{padding:7px 10px}
+.acts input,.acts select{padding:6px 8px}
+.dchip{padding:4px 10px}
+.newo{padding:9px 12px;font-size:15px}
+}
+@media(hover:hover){
+button:not(:disabled):hover{filter:brightness(1.1);box-shadow:0 2px 8px #0003;transform:translateY(-1px)}
+.sheet .x button:hover{box-shadow:none;transform:none}
+.tabs button[aria-pressed=false]:hover,.dchip[aria-pressed=false]:hover{border-color:var(--accent);color:var(--accent)}
+.oc:hover,section.old>.oc:hover,details.old>.oc:hover,details.arc .oc:hover{box-shadow:0 4px 14px #0003;transform:translateY(-1px)}
+}
+/* ===== جميع الأوردرات: قائمة جانبية ===== */
+.allb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:6;display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 10px;background:var(--bar);color:var(--fg);border:1px solid var(--accent);box-shadow:0 2px 8px #0003}
+.allb span{font-weight:400;opacity:.75}.allb em{font-style:normal;margin-right:auto;background:#b45309;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
+#drb{position:fixed;inset:0;z-index:40;background:#0007}
+#drw{position:fixed;top:0;bottom:0;right:0;z-index:41;width:270px;max-width:82vw;background:var(--bar);box-shadow:-2px 0 16px #0005;padding:calc(env(safe-area-inset-top,0px) + 12px) 10px 12px;overflow:auto;animation:drw .18s ease-out}
+@keyframes drw{from{transform:translateX(100%)}}
+#drw .dh{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700;margin-bottom:10px;padding-right:4px}
+#drw [data-tab]{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-bottom:6px;padding:11px 12px;font-size:14px;text-align:right;background:transparent;color:var(--fg);border:1px solid #8884}
+#drw [data-tab] b{background:#8883;border-radius:999px;padding:0 9px;font-size:13px}
+#drw [data-tab][aria-current=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+#drw [data-tab][aria-current=true] b{background:#fff3}
+#panel .arc .dchips,#panel .arc .dpick{padding-right:0;padding-left:0}#panel .arc #arcbody{padding:0}
+@media(min-width:1100px){#drb{display:none}#drw{box-shadow:-1px 0 6px #0003;border-left:1px solid #8884}#appS.dro{padding-right:270px}}
+@media(prefers-reduced-motion:reduce){#drw{animation:none}}
+button:not(:disabled):active{transform:scale(.97);filter:brightness(.95)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){button,.oc{transition:none;transform:none!important}}
+/* ===== أمر التشغيل وأمر القص: خطوط أتقل وعناوين أوضح ===== */
+.sheet{--ln:#4b5563;--hdr:#dfeaf1}
+.r,.tot,.pay,.notes{border:2px solid var(--ln)}
+.r{border-top:0}.hd+.r{border-top:2px solid var(--ln)}
+.r label,.notes label,.tot label{background:var(--hdr);font-weight:700;border-left:2px solid var(--ln)}
+.r label.s{border-right:2px solid var(--ln)}
+.sheet .tot .fq label{background:none;border-left:0;font-weight:400}
+.tot div{border-left:2px solid var(--ln)}
+.fq{border-right:1px solid var(--ln)}
+/* حدود منفصلة حتى لا يتضاعف سُمك الخط في ملف PDF والصورة */
+.sheet table{border-collapse:separate;border-spacing:0}
+.sheet th,.sheet td{border:0 solid var(--ln);border-left-width:2px;border-bottom-width:2px}
+.sheet th{border-top-width:2px}.sheet th:first-child,.sheet td:first-child{border-right-width:2px}
+.sheet td.c,.sheet td.x{border:0}
+.sheet th{background:var(--hdr);color:#0b4f6e;font-size:16px;padding:9px 4px}
+.sheet td input{padding:7px 5px}
+.sheet td.n{font-weight:700;background:#eef4f7}
+.pay label{border-left:2px solid var(--ln);background:#f4f8fa}
+.sheet h3{color:#0b4f6e}
+.hd{border-bottom:3px solid #0b6e99;padding-bottom:8px;margin-bottom:12px;min-height:76px;flex-shrink:0}
+.r label.pk,.tot>div:last-child{border-left:0}
+.hd h1{font-size:26px;color:#0b4f6e}
+.sig{border-top:2px solid var(--ln)}.sig div{font-weight:700}
+.sig div+div{border-right:2px solid var(--ln)}
+.sig input{border-bottom:2px dotted #6b7280}
 </style>
 </head>
 <body>
@@ -238,6 +303,7 @@ section.cxs{border-right-color:#6b7280}section.cxs .oh b{background:#6b7280}
 <div class="top"><b id="who"></b><span><button class="sec" data-a="refresh">تحديث</button> <button class="sec" data-a="logout">خروج</button></span></div>
 <div class="tabs" id="tabs" hidden></div>
 <div id="panel"></div>
+<div id="drb" data-a="drx" hidden></div><nav id="drw" aria-label="جميع الأوردرات" hidden></nav>
 <div id="stage">
 <div class="xb"><button id="xwp" class="xw">⬇ أمر التشغيل PDF</button><button id="xwi" class="xw">⬇ أمر التشغيل صورة</button><button id="xcp" class="c2 xc">⬇ أمر القص PDF</button><button id="xci" class="c2 xc">⬇ أمر القص صورة</button></div>
 <div id="wrap">
@@ -927,10 +993,6 @@ function askReady(id){rdyX();const o=ORD.find(x=>x.id==id)||{id},d=document.crea
  d.innerHTML='<div class="bx"><h2>هل الأوردر كامل؟</h2><p>'+esc(NB(o)+' — '+(o.customer_name||''))+'</p><div class="acts"><button data-a="rdyyes" data-id="'+id+'">نعم</button><button class="rj" data-a="rdyno" data-id="'+id+'">لا</button></div><div class="acts"><button class="sec" data-a="rdyx">رجوع</button></div></div>';
  if(shS(o)=='ok')d.innerHTML='<div class="bx"><h2>وافق المندوب على شحن الأوردر ناقصاً</h2><p>'+esc(NB(o)+' — '+o.customer_name)+'</p>'+shList(o)+(RS(o)?'<p>'+esc(rT(o))+'</p>':'')+'<div class="acts"><button data-a="shipgo" data-id="'+id+'" data-at="'+esc(SHL(o).slice(-1)[0].at)+'">شحن ناقص</button>'+(shC(o)&&RS(o)=='wait'?'':'<button data-a="'+(shC(o)&&RS(o)=='cut'?'restgo':'rdyyes')+'" data-id="'+id+'">الأوردر اكتمل</button>')+'</div><div class="acts"><button class="rj" data-a="rdyno" data-id="'+id+'">النقص تغيّر</button><button class="sec" data-a="rdyx">رجوع</button></div></div>';
  document.body.appendChild(d)}
-// المخزن يحمّل البضاعة للمصنع قبل القص: نفس نموذج النقص، ويصل إلى المندوب ليبلغ العميل
-function askFac(id){rdyX();const d=document.createElement('div');d.id='rdy';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
- d.innerHTML='<div class="bx"><h2>نقص عند التحميل للمصنع</h2><p>جارٍ تحميل الأصناف…</p><div class="acts"><button class="sec" data-a="rdyx">رجوع</button></div></div>';
- document.body.appendChild(d);return askShort(id,true)}
 // «تم القص»: يتأكد المصنع أولاً أن القص كامل. النقص يصل إلى المندوب، ويبقى الأوردر عند المصنع حتى يكتمل أو يوافق المندوب
 function askCut(id){rdyX();const o=ORD.find(x=>x.id==id)||{id},ok=shS(o)=='ok'&&shC(o),on=SHO(o)&&shC(o),b=(a,t,c)=>'<button class="'+(c||'')+'" data-a="'+a+'" data-id="'+id+'">'+t+'</button>',d=document.createElement('div');d.id='rdy';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
  d.innerHTML='<div class="bx"><h2>'+(ok?'وافق المندوب على استكمال الأوردر ناقصاً':'هل الأوردر كامل بعد القص؟')+'</h2><p>'+esc(NB(o)+' — '+(o.customer_name||''))+'</p>'+(on?shList(o):'')+'<div class="acts">'+(ok?b('cutyes','تم القص ناقصاً')+b('cutyes','الأوردر اكتمل')+'</div><div class="acts">'+b('cutno','النقص تغيّر','rj'):b('cutyes','نعم')+b('cutno','لا','rj')+'</div><div class="acts">')+'<button class="sec" data-a="rdyx">رجوع</button></div></div>';
@@ -1044,13 +1106,13 @@ async function enter(user){
  ME=p;R=p.role=='admin'?'rep':ROLEMAP[p.role];
  const w=await db.from('warehouses').select('*').order('name');WHS=w.data||[];
  $('#whl').innerHTML=WHS.filter(x=>x.active&&!x.is_direct).map(x=>'<option value="'+esc(x.name)+'">').join('');
- blank();scr('appS');nbtn();live();await load()}
+ NEWO=false;TAB='today';DRO=false;blank();scr('appS');nbtn();live();await load()}
 let LATEST=null;
 const SEL='id,customer_name,customer_address,status,needs_cut,cut_done,driver_name,driver_phone,eta,issued_on,ship_on,created_at,updated_at,reject_reason,reviewer_name,warehouses(name)';
 // أعمدة الإلغاء؛ لو ملف cancel-order.sql لم يُشغَّل بعد يعمل التطبيق كالسابق بدون زر الإلغاء
 let HASC=true,HASE=true,HASR=true,HASP=true,HASF=true,HASD=true,HASN=true,HASS=true,HASQ=true; // HASQ: أعمدة استكمال الباقي في factory-shortage.sql
  // HASN: ملف delivery-failed.sql؛ HASP: ملف daily-number-client-pickup.sql
-const CXDAYS=7;
+const CXDAYS=7,XDAYS=30; // XDAYS: مدة تابَي «بسيارة العميل» و«مرفوضة»
 const sel=()=>SEL+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'')+(HASP?',client_pickup,daily_no,daily_on':'')+(HASF?',cut_no,cut_on':'')+(HASD?',customer_code,order_kind,ext_warehouse':'')+(HASN?',fail_reason,failed_at,failed_by_name':'')+(HASS?',shortages':'')+(HASQ?',rest,rest_at':'');
 // قائمة خط السير: الموظفون المفعّلون بدور «مندوب تسليم» (ملف delivery-drivers.sql)؛ قبل تشغيله تبقى القائمة القديمة، ولو القائمة فارغة تبقى الكتابة اليدوية
 let HASV=true,HASU=true;
@@ -1070,12 +1132,15 @@ async function load(auto){
  const t0=dayStart(0).toISOString();
  const oldQ=HASC?'and(status.in.(review,approved,ready,out),cancelled_at.is.null),cancelled_at.gte.'+dayStart(CXDAYS).toISOString():'status.in.(review,approved,ready,out)';
  const oq=HASD&&HASC?oldQ.replace('and(status.in.(review,approved,ready,out),cancelled_at.is.null)','and(status.in.(review,ready,out),cancelled_at.is.null),and(status.eq.approved,order_kind.eq.work,cancelled_at.is.null)'):oldQ;
- const [qa,qb,,qd]=await Promise.all([
+ const xq=[R=='rep'||R=='acc'||ME.role=='admin'?'status.eq.rejected':'',HASP&&(ME.role=='admin'||['rep','acc','wh'].includes(R))?'client_pickup.is.true':''].filter(Boolean).join(',');
+ const [qa,qb,,qd,qx]=await Promise.all([
   db.from('orders').select(sel()).gte('created_at',t0).order('id',{ascending:false}).limit(1000),
   db.from('orders').select(sel()).lt('created_at',t0).or(oq+',updated_at.gte.'+t0+(HASQ?',rest.in.(wait,cut)':'')).order('updated_at',{ascending:false}).order('id',{ascending:false}).limit(300),
   loadDrv(),
   // ما سُلِّم في الأيام الثلاثة السابقة: للإشعارات فقط، حتى لا يضيع إشعار تسليم تم والتطبيق مغلق
-  ['rep','wh'].includes(R)?db.from('orders').select(sel()).eq('status','delivered').lt('updated_at',t0).gte('updated_at',dayStart(3).toISOString()).order('updated_at',{ascending:false}).limit(300):null]);
+  ['rep','wh'].includes(R)?db.from('orders').select(sel()).eq('status','delivered').lt('updated_at',t0).gte('updated_at',dayStart(3).toISOString()).order('updated_at',{ascending:false}).limit(300):null,
+  // المرفوض والمحمَّل بسيارة العميل من الأيام السابقة: للتابات فقط، ولا يدخل في التنبيهات
+  xq?db.from('orders').select(sel()).or(xq).lt('created_at',t0).gte('updated_at',dayStart(XDAYS).toISOString()).order('updated_at',{ascending:false}).limit(500):null]);
  const error=qa.error||qb.error;
  if(error&&HASQ&&/\brest(_at)?\b/i.test(error.message||'')){HASQ=false;return load(auto)}
  if(error&&HASS&&/shortages/i.test(error.message||'')){HASS=false;return load(auto)}
@@ -1090,12 +1155,13 @@ async function load(auto){
  const data=[...qa.data,...qb.data];
  checkAlerts([...new Map([...((qd&&qd.data)||[]),...data].map(o=>[o.id,o])).values()]);
  if(auto&&cur!=null&&STOPR()&&data.some(o=>o.id==cur&&HOLD(o))){const n=cur;closeO();say('تم تعديل الأوردر '+NI(n)+' وتوقف العمل عليه حتى يوافق المحاسب')}
+ const have=new Set(data.map(o=>o.id)),full=[...data,...((qx&&qx.data)||[]).filter(o=>!have.has(o.id))];
  const busy=auto&&(cur!=null||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))||[...document.querySelectorAll('#panel input,#panel select,#panel textarea')].some(i=>i.value&&!(/^dt\d+$/.test(i.id)&&i.value===i.defaultValue)));
- if(busy){LATEST=withArc(data);return}
- LATEST=null;ORD=withArc(data);paint();
+ if(busy){LATEST=withArc(full);return}
+ LATEST=null;ORD=withArc(full);paint();
  if(ARC_DAY)loadDay(ARC_DAY,true)}
 /* ===== عرض أوردرات اليوم + الأيام السابقة ===== */
-let ARC_DAY=null,ARC={},OLD_OPEN=true,ARC_OPEN=false,REJ=null,REJTXT='',CAN=null,NDL=null,NDB=false;
+let ARC_DAY=null,ARC={},TAB='today',DRO=false,REJ=null,REJTXT='',CAN=null,NDL=null,NDB=false;
 function dayStart(k){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(k||0));return d}
 const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayName=d=>d.toLocaleDateString('ar-EG',{weekday:'long'});
@@ -1107,7 +1173,7 @@ const needsMe=o=>!CX(o)&&(TASK[R]?TASK[R](o):OPEN_ST.includes(o.status)&&!(DS(o)
 function withArc(data){const m=new Map(data.map(o=>[o.id,o]));Object.values(ARC).forEach(r=>r.forEach(o=>{if(!m.has(o.id))m.set(o.id,o)}));return [...m.values()]}
 async function loadDay(key,quiet){
  const [y,m,d]=key.split('-').map(Number),s=new Date(y,m-1,d),e=new Date(y,m-1,d+1);
- if(!quiet){ARC_DAY=key;ARC_OPEN=true;if(cur==null)paint()}
+ if(!quiet){ARC_DAY=key;if(cur==null)paint()}
  const {data,error}=await db.from('orders').select(sel()).gte('created_at',s.toISOString()).lt('created_at',e.toISOString()).order('id',{ascending:false}).limit(1000);
  if(error){say('تعذر تحميل أوردرات اليوم المحدد');return}
  ARC[key]=data;ORD=withArc(ORD);if(cur==null&&!(quiet&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel')))paint()}
@@ -1117,23 +1183,33 @@ function arcBody(){
  if(!rows)return '<p class="em">جارٍ التحميل…</p>';
  const L=rows.filter(SHOW[R]);
  return '<h3>'+dayName(dd)+' '+fmt(ARC_DAY)+' — '+L.length+' أوردر</h3>'+(L.map(card).join('')||'<p class="em">لا توجد أوردرات في هذا اليوم.</p>')}
-function listHTML(){
- const vis=ORD.filter(SHOW[R]).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),today=vis.filter(isToday),old=vis.filter(o=>!isToday(o)&&needsMe(o)),t=dayStart(0);
- let h='<h2>'+(R=='rep'?'أوردراتي':RN[R])+' — اليوم <small>'+dayName(t)+' '+fmt(dayKey(t))+' • '+today.length+'</small></h2>'+(today.map(card).join('')||'<p class="em">لا توجد أوردرات اليوم.</p>');
- if(old.length){const ttl='⏳ أوردرات سابقة تنتظر إجراءً <b>'+old.length+'</b>';
-  h+=R=='rep'?'<details class="old"'+(OLD_OPEN?' open':'')+'><summary>'+ttl+'</summary>'+old.map(card).join('')+'</details>':'<section class="old"><div class="oh">'+ttl+'</div>'+old.map(card).join('')+'</section>'}
- const rst=['rep','wh','fac'].includes(R)?vis.filter(o=>RW(o)&&!isToday(o)&&!old.includes(o)&&!HOLD(o)):[];
- if(rst.length)h+='<section class="old"><div class="oh">⏳ أوردرات سابقة في انتظار الاستكمال <b>'+rst.length+'</b></div>'+rst.map(card).join('')+'</section>';
+// التابات: كل تاب يعرض أوردراته فقط. الأوردر الواحد قد يظهر في أكثر من تاب (مثلاً أُلغي اليوم)
+const TABS={today:'أوردرات اليوم',old:'أوردرات سابقة تنتظر إجراء',cx:'أوردرات أُلغيت',fail:'أوردرات لم تُسلَّم',pk:'أوردرات بسيارة العميل',rej:'أوردرات مرفوضة',arc:'أوردرات الأيام السابقة'};
+const TEMP={today:'لا توجد أوردرات اليوم.',old:'لا توجد أوردرات سابقة تنتظر إجراء.',cx:'لا توجد أوردرات ملغاة خلال آخر '+CXDAYS+' أيام.',fail:'لا توجد أوردرات لم تُسلَّم.',pk:'لا توجد أوردرات بسيارة العميل خلال آخر '+XDAYS+' يوماً.',rej:'لا توجد أوردرات مرفوضة خلال آخر '+XDAYS+' يوماً.'};
+// تابات تظهر لأدوار محددة فقط
+const TABR={pk:['rep','acc','wh'],rej:['rep','acc']},tabOk=k=>!TABR[k]||TABR[k].includes(R);
+const xIn=o=>OPEN_ST.includes(o.status)||new Date(o.updated_at||o.created_at)>=dayStart(XDAYS);
+function tabData(){
+ const vis=ORD.filter(SHOW[R]).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),old=vis.filter(o=>!isToday(o)&&needsMe(o));
  const hld=STOPR()?vis.filter(o=>HOLD(o)&&!isToday(o)):[];
- if(hld.length)h+='<section class="old"><div class="oh">⏸ أوردرات سابقة متوقفة عند المحاسب <b>'+hld.length+'</b></div>'+hld.map(card).join('')+'</section>';
- const cxo=vis.filter(o=>CX(o)&&!isToday(o)&&new Date(o.cancelled_at)>=dayStart(CXDAYS));
- if(cxo.length)h+='<section class="old cxs"><div class="oh">🚫 أوردرات سابقة أُلغيت مؤخراً <b>'+cxo.length+'</b></div>'+cxo.map(card).join('')+'</section>';
- const chips=[];
- for(let k=1;k<=14;k++){const d=dayStart(k),key=dayKey(d);chips.push('<button class="dchip" data-a="day" data-day="'+key+'" aria-pressed="'+(key===ARC_DAY)+'">'+(k==1?'أمس':dayName(d))+'<small>'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'</small></button>')}
- h+='<details class="arc"'+(ARC_OPEN?' open':'')+'><summary>📅 أوردرات الأيام السابقة</summary><div class="dchips">'+chips.join('')+'</div><div class="dpick">أو اختر تاريخاً: <span class="dw"><input type="date" id="arcd" max="'+dayKey(dayStart(1))+'" value="'+(ARC_DAY||'')+'"><span class="dv xhide">'+(ARC_DAY?fmt(ARC_DAY):'اختر التاريخ')+'</span></span></div><div id="arcbody">'+arcBody()+'</div></details>';
+ const rst=['rep','wh','fac'].includes(R)?vis.filter(o=>RW(o)&&!isToday(o)&&!old.includes(o)&&!HOLD(o)):[];
+ return{today:vis.filter(isToday),old,rst,hld,cx:vis.filter(o=>CX(o)&&new Date(o.cancelled_at)>=dayStart(CXDAYS)),fail:vis.filter(FL),pk:vis.filter(o=>PK(o)&&!CX(o)&&xIn(o)),rej:vis.filter(o=>o.status=='rejected'&&!CX(o)&&xIn(o))}}
+const tabN=(D,k)=>k=='old'?D.old.length+D.rst.length+D.hld.length:D[k].length;
+function drawer(D){const on=!!D&&DRO;$('#drw').hidden=$('#drb').hidden=!on;$('#appS').classList.toggle('dro',on);if(!on)return;
+ $('#drw').innerHTML='<div class="dh">جميع الأوردرات<button class="sec" data-a="drx" aria-label="إغلاق القائمة">✕</button></div>'+Object.keys(TABS).filter(tabOk).map(k=>'<button data-a="tab" data-tab="'+k+'" aria-current="'+(k==TAB)+'">'+TABS[k]+(k=='arc'?'':'<b>'+tabN(D,k)+'</b>')+'</button>').join('')}
+function listHTML(D){
+ const t=dayStart(0),n=tabN(D,'old');
+ let h='<button class="allb" data-a="dro" aria-expanded="'+DRO+'"><i aria-hidden="true" style="font-style:normal">☰</i>جميع الأوردرات'+(n&&TAB!='old'?'<em>'+n+' تنتظر إجراء</em>':'')+'</button>';
+ if(TAB=='arc'){const chips=[];
+  for(let k=1;k<=14;k++){const d=dayStart(k),key=dayKey(d);chips.push('<button class="dchip" data-a="day" data-day="'+key+'" aria-pressed="'+(key===ARC_DAY)+'">'+(k==1?'أمس':dayName(d))+'<small>'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'</small></button>')}
+  return h+'<h2>'+TABS.arc+'</h2><div class="arc"><div class="dchips">'+chips.join('')+'</div><div class="dpick">أو اختر تاريخاً: <span class="dw"><input type="date" id="arcd" max="'+dayKey(dayStart(1))+'" value="'+(ARC_DAY||'')+'"><span class="dv xhide">'+(ARC_DAY?fmt(ARC_DAY):'اختر التاريخ')+'</span></span></div><div id="arcbody">'+arcBody()+'</div></div>'}
+ h+='<h2>'+(TAB=='today'?(R=='rep'?'أوردراتي':RN[R])+' — اليوم <small>'+dayName(t)+' '+fmt(dayKey(t))+' • '+D.today.length+'</small>':TABS[TAB]+' <small>'+tabN(D,TAB)+(TAB=='cx'?' • آخر '+CXDAYS+' أيام':TABR[TAB]?' • آخر '+XDAYS+' يوماً':'')+'</small>')+'</h2>'+(tabN(D,TAB)?D[TAB].map(card).join(''):'<p class="em">'+TEMP[TAB]+'</p>');
+ if(TAB=='old'){
+  if(D.rst.length)h+='<section class="old"><div class="oh">⏳ في انتظار الاستكمال <b>'+D.rst.length+'</b></div>'+D.rst.map(card).join('')+'</section>';
+  if(D.hld.length)h+='<section class="old"><div class="oh">⏸ متوقفة عند المحاسب <b>'+D.hld.length+'</b></div>'+D.hld.map(card).join('')+'</section>'}
  return h}
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&DRO){DRO=false;paint()}});
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('rjt'))REJTXT=e.target.value});
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.classList)return;if(d.classList.contains('old'))OLD_OPEN=d.open;if(d.classList.contains('arc'))ARC_OPEN=d.open},true);
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='arcd'&&e.target.value)loadDay(e.target.value)});
 async function openO(id){say('جارٍ التحميل…');
  const [a,b,c]=await Promise.all([db.from('orders').select('*,warehouses(name),order_finance(*)').eq('id',id).single(),db.from('order_items').select('*,order_prices(unit_price'+(HASE?',prev_unit_price':'')+')').eq('order_id',id).order('pos'),db.from('cut_items').select('*').eq('order_id',id).order('pos')]);
@@ -1154,7 +1230,7 @@ async function submitO(){const pl=payload(),w=isD()?DW():findWh($('#lp').value);
  if(!HASD)['customer_code','order_kind','ext_warehouse'].forEach(k=>delete pl[k]);
  const {data,error}=await db.rpc(HASP?'create_order_v2':'create_order',{p:pl});
  if(error){say('تعذر الإرسال: '+error.message);return}
- blank();kick();await load();say('تم إرسال الأوردر #'+data+' للمراجعة المالية ✓')}
+ blank();NEWO=false;TAB='today';paint();window.scrollTo(0,0);kick();await load();say('تم إرسال الأوردر #'+data+' للمراجعة المالية ✓')}
 async function act(id,a,reason){let p={};
  if(a=='reject')p={reason};
  if(a=='dispatch'){const s=$('#dn'+id),n=s.tagName=='SELECT'?(s.value?s.selectedOptions[0].textContent.trim():''):s.value.trim(),ph=$('#dp'+id).value.trim(),e=dayFmt($('#dt'+id).value);if(!n||!ph||!e){say(s.tagName=='SELECT'?'اختر المندوب واليوم والتاريخ':'اكتب اسم المندوب ورقمه واختر اليوم والتاريخ');return}p={driver_name:n,driver_phone:ph,eta:e}}
@@ -1166,7 +1242,7 @@ async function act(id,a,reason){let p={};
  if(error){say('تعذر التنفيذ: '+error.message);return}
  REJ=null;REJTXT='';closeO();kick();await load();const o=ORD.find(x=>x.id==id);say(a=='approve'&&o&&o.daily_no?'تمت الموافقة ✓ رقم الأوردر اليوم: '+o.daily_no:'تم ✓')}
 /* ===== تعديل الأوردر ===== */
-let EDIT=null,EDW=null;
+let EDIT=null,EDW=null,NEWO=false; // NEWO: نموذج «أوردر جديد» مفتوح عند المندوب
 const CAN_ED=['review','approved','ready'];
 const CUTW='⚠️ تنبيه: هذا الأوردر تم قصه بالفعل في المصنع. أي تعديل الآن قد لا يطابق ما تم قصه، وسيُكتب على الأوردر أنه «تم تعديله بعد القص» ويصل ذلك للجميع. تواصل مع المصنع قبل المتابعة.';
 const eRows=(t,pr)=>[...t.rows].map(r=>{const v=i=>r.cells[i].querySelector('input').value.trim(),x={id:r.dataset.db||'',qty:nu(v(1)),unit:v(2),name:v(3),note:v(pr?5:4)};if(pr){x.price=nu(v(4));x.cut=r.querySelector('.cutb').classList.contains('ok')}return x});
@@ -1242,7 +1318,7 @@ function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-i
  if(R=='fac'&&o.needs_cut&&!o.cut_done)h+=b('cut_done','تم القص');
  if(R=='fac'&&RS(o)=='wait'&&o.cut_done)h+=b('restcut','تم استكمال الناقص');
  if(R=='wh'&&RS(o)=='cut'&&['ready','out','delivered'].includes(o.status))h+=b('restship','تم شحن الباقي');
- if(R=='wh'&&o.status=='approved')h+=(o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>'+(shS(o)=='ok'&&shC(o)?'':b('facshort',SHO(o)&&shF(SHL(o).slice(-1)[0])==FT?'تحديث نقص التحميل للمصنع':'نقص عند التحميل للمصنع','rj')):b('ready',PK(o)?'تم التحميل بسيارة العميل':'جاهز للشحن');
+ if(R=='wh'&&o.status=='approved')h+=(o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>':b('ready',PK(o)?'تم التحميل بسيارة العميل':'جاهز للشحن');
  if(R=='route'&&o.status=='approved')h+='<span class="bd">قيد التجهيز</span>';
  if(R=='route'&&o.status=='ready'&&!inSheet){const tm=dayKey(dayStart(-1));h+=(DRV.length?`<select id="dn${o.id}" aria-label="مندوب التسليم"><option value="">اختر المندوب</option>${DRV.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select>`:`<input id="dn${o.id}" placeholder="اسم مندوب التسليم">`)+`<input id="dp${o.id}" type="tel" inputmode="tel" dir="ltr" placeholder="رقم المندوب"${DRV.length?' readonly':''}><input id="dt${o.id}" type="date" value="${tm}"><span class="bd" id="dtv${o.id}">${dayFmt(tm)}</span>`+b('dispatch','إرسال للتسليم')}
  if((R=='drv'||R=='route')&&o.status=='out'){
@@ -1272,22 +1348,26 @@ function paint(){
  $('#who').textContent=(ME.full_name||'')+' — '+(adm?'أدمن':RN[R]);
  $('#tabs').hidden=!adm;
  if(adm)$('#tabs').innerHTML=Object.keys(RN).map(k=>`<button data-r="${k}" aria-pressed="${k==R}">${RN[k]}</button>`).join('');
- let h='';
+ let h='',D=null;
  if(EDIT)h='<h2>تعديل أوردر '+NI(cur)+'</h2>'+(EDIT.cut?'<div class="wrn">'+CUTW+'</div>':'')+'<div class="acts"><button class="sec" data-a="close">تراجع بدون حفظ</button></div>';
  else if(cur!=null){const o=ORD.find(x=>x.id==cur)||{id:cur};h=`<h2>${R=='fac'?'أمر القص':KN(o)} — أوردر ${NB(o)}</h2>${o.status?failHTML(o)+reviewHTML(o)+cancelHTML(o):''}<div class="acts">${o.status?acts(o,true):''}<button class="sec" data-a="close">رجوع</button></div>`}
- else h=listHTML()+(R=='rep'?'<h2>أوردر جديد</h2>':'');
- $('#panel').innerHTML=h;
- const st=$('#stage');st.classList.toggle('nopk',!HASP);st.classList.toggle('nod',!HASD);st.hidden=!(cur!=null||R=='rep');
+ else if(R=='rep'&&NEWO)h='<h2>أوردر جديد</h2><div class="acts"><button class="sec" data-a="newback">رجوع إلى الأوردرات</button></div>';
+ else h=(R=='rep'?'<button class="newo" data-a="new"><i aria-hidden="true">+</i>أوردر جديد</button>':'')+listHTML(D=tabData());
+ $('#panel').innerHTML=h;drawer(D);
+ const st=$('#stage');st.classList.toggle('nopk',!HASP);st.classList.toggle('nod',!HASD);st.hidden=!(cur!=null||(R=='rep'&&NEWO));
  st.classList.toggle('cx',cur!=null&&CX(ORD.find(x=>x.id==cur)||{}));
  st.classList.toggle('ro',cur!=null&&!EDIT);st.classList.toggle('edm',!!EDIT);$('#ebar').hidden=!EDIT;st.classList.toggle('co',cur!=null&&R=='fac');st.classList.toggle('wo',cur!=null&&(['wh','route','drv'].includes(R)||(R=='acc'&&!EDIT&&!ct.rows.length&&!(ORD.find(x=>x.id==cur)||{}).needs_cut)));
  st.classList.toggle('np',ME.role=='factory');
  // المخزن وخط السير ومندوب التسليم يرون الأسعار، ما عدا حساب العميل السابق
  st.classList.toggle('npb',NOPB());
- $('#after').hidden=!(R=='rep'&&cur==null)}
+ $('#after').hidden=!(R=='rep'&&NEWO&&cur==null)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[data-a]');if(!b)return;
- if(b.dataset.r){closeO();R=b.dataset.r;paint();return}
+ if(b.dataset.r){closeO();NEWO=false;TAB='today';DRO=false;R=b.dataset.r;paint();return}
  const a=b.dataset.a,id=+b.dataset.id;
  if(a=='submit')return submitO();
+ if(a=='dro'||a=='drx'){DRO=a=='dro'&&!DRO;paint();const f=$(DRO?'#drw [aria-current=true]':'.allb');if(f)f.focus({preventScroll:true});return}
+ if(a=='tab'){TAB=b.dataset.tab;REJ=CAN=NDL=EDW=null;REJTXT='';if(innerWidth<1100)DRO=false;paint();window.scrollTo(0,0);return}
+ if(a=='new'||a=='newback'){NEWO=a=='new';paint();window.scrollTo(0,0);return}
  if(a=='close'){closeO();paint();return}
  if(a=='edtog')return showEd(!$('#stage').classList.contains('sed'));
  if(a=='open')return openO(id);
@@ -1314,7 +1394,6 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  if(a=='cut_done')return askCut(id);
  if(a=='cutyes'){rdyX();return act(id,'cut_done')}
  if(a=='cutno')return askShort(id,'cut');
- if(a=='facshort')return askFac(id);
  if(a=='shsend')return sendShort(id,b);
  if(a=='edit'){const o=ORD.find(x=>x.id==id);CAN=null;REJ=null;REJTXT='';if(o&&o.cut_done){EDW=id;paint();return}return editO(id)}
  if(a=='editgo')return editO(id,true);
