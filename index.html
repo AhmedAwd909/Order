@@ -907,7 +907,7 @@ dv();
 
 const wpf=()=>isD()?'أمر-بيع-مباشر':'أمر-تشغيل';job($('#xwp'),sheet,'pdf',wpf);job($('#xwi'),sheet,'png',wpf);job($('#xcp'),cutS,'pdf','أمر-قص');job($('#xci'),cutS,'png','أمر-قص');
 const ROLEMAP={admin:'admin',rep:'rep',accountant:'acc',warehouse:'wh',route:'route',factory:'fac',driver:'drv'};
-const RN={rep:'المندوب',acc:'المحاسب',wh:'المخزن',route:'خط السير',fac:'المصنع',drv:'مندوب التسليم'};
+const RN={rep:'المندوب',acc:'الديون',wh:'المخزن',route:'خط السير',fac:'المصنع',drv:'مندوب التسليم'};
 const ST={review:['مراجعة مالية','w'],rejected:['مرفوض','b'],approved:['تمت الموافقة',''],ready:['جاهز للشحن',''],out:['خرج للتسليم',''],delivered:['تم التسليم','']};
 const FLOW=['review','approved','ready','out','delivered'];
 const CX=o=>!!o.cancelled_at;
@@ -1108,11 +1108,13 @@ async function enter(user){
  $('#whl').innerHTML=WHS.filter(x=>x.active&&!x.is_direct).map(x=>'<option value="'+esc(x.name)+'">').join('');
  NEWO=false;TAB='today';DRO=false;blank();scr('appS');nbtn();live();await load()}
 let LATEST=null;
+// المعدَّل من الأيام السابقة: يُحمَّل مرة ثم يُعاد عند التحديث اليدوي أو تغيّر اليوم؛ وأي أوردر يتغيّر اليوم يأتي مع القائمة الأساسية
+let EDO={k:'',l:[]};
 const SEL='id,customer_name,customer_address,status,needs_cut,cut_done,driver_name,driver_phone,eta,issued_on,ship_on,created_at,updated_at,reject_reason,reviewer_name,warehouses(name)';
 // أعمدة الإلغاء؛ لو ملف cancel-order.sql لم يُشغَّل بعد يعمل التطبيق كالسابق بدون زر الإلغاء
 let HASC=true,HASE=true,HASR=true,HASP=true,HASF=true,HASD=true,HASN=true,HASS=true,HASQ=true; // HASQ: أعمدة استكمال الباقي في factory-shortage.sql
  // HASN: ملف delivery-failed.sql؛ HASP: ملف daily-number-client-pickup.sql
-const CXDAYS=7,XDAYS=30; // XDAYS: مدة تابَي «بسيارة العميل» و«مرفوضة»
+const CXDAYS=7,XDAYS=30; // XDAYS: مدة تابات «معدلة» و«بسيارة العميل» و«مرفوضة»
 const sel=()=>SEL+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'')+(HASP?',client_pickup,daily_no,daily_on':'')+(HASF?',cut_no,cut_on':'')+(HASD?',customer_code,order_kind,ext_warehouse':'')+(HASN?',fail_reason,failed_at,failed_by_name':'')+(HASS?',shortages':'')+(HASQ?',rest,rest_at':'');
 // قائمة خط السير: الموظفون المفعّلون بدور «مندوب تسليم» (ملف delivery-drivers.sql)؛ قبل تشغيله تبقى القائمة القديمة، ولو القائمة فارغة تبقى الكتابة اليدوية
 let HASV=true,HASU=true;
@@ -1133,14 +1135,16 @@ async function load(auto){
  const oldQ=HASC?'and(status.in.(review,approved,ready,out),cancelled_at.is.null),cancelled_at.gte.'+dayStart(CXDAYS).toISOString():'status.in.(review,approved,ready,out)';
  const oq=HASD&&HASC?oldQ.replace('and(status.in.(review,approved,ready,out),cancelled_at.is.null)','and(status.in.(review,ready,out),cancelled_at.is.null),and(status.eq.approved,order_kind.eq.work,cancelled_at.is.null)'):oldQ;
  const xq=[R=='rep'||R=='acc'||ME.role=='admin'?'status.eq.rejected':'',HASP&&(ME.role=='admin'||['rep','acc','wh'].includes(R))?'client_pickup.is.true':''].filter(Boolean).join(',');
- const [qa,qb,,qd,qx]=await Promise.all([
+ const ek=ME.id+t0,eq=HASE&&ME.role!='driver'&&(!auto||EDO.k!==ek);
+ const [qa,qb,,qd,qx,qe]=await Promise.all([
   db.from('orders').select(sel()).gte('created_at',t0).order('id',{ascending:false}).limit(1000),
   db.from('orders').select(sel()).lt('created_at',t0).or(oq+',updated_at.gte.'+t0+(HASQ?',rest.in.(wait,cut)':'')).order('updated_at',{ascending:false}).order('id',{ascending:false}).limit(300),
   loadDrv(),
   // ما سُلِّم في الأيام الثلاثة السابقة: للإشعارات فقط، حتى لا يضيع إشعار تسليم تم والتطبيق مغلق
   ['rep','wh'].includes(R)?db.from('orders').select(sel()).eq('status','delivered').lt('updated_at',t0).gte('updated_at',dayStart(3).toISOString()).order('updated_at',{ascending:false}).limit(300):null,
   // المرفوض والمحمَّل بسيارة العميل من الأيام السابقة: للتابات فقط، ولا يدخل في التنبيهات
-  xq?db.from('orders').select(sel()).or(xq).lt('created_at',t0).gte('updated_at',dayStart(XDAYS).toISOString()).order('updated_at',{ascending:false}).limit(500):null]);
+  xq?db.from('orders').select(sel()).or(xq).lt('created_at',t0).gte('updated_at',dayStart(XDAYS).toISOString()).order('updated_at',{ascending:false}).limit(500):null,
+  eq?(q=>HASC?q.is('cancelled_at',null):q)(db.from('orders').select(sel()).not('edits->0','is',null).lt('created_at',t0).gte('updated_at',dayStart(XDAYS).toISOString())).order('updated_at',{ascending:false}).limit(500):null]);
  const error=qa.error||qb.error;
  if(error&&HASQ&&/\brest(_at)?\b/i.test(error.message||'')){HASQ=false;return load(auto)}
  if(error&&HASS&&/shortages/i.test(error.message||'')){HASS=false;return load(auto)}
@@ -1155,7 +1159,10 @@ async function load(auto){
  const data=[...qa.data,...qb.data];
  checkAlerts([...new Map([...((qd&&qd.data)||[]),...data].map(o=>[o.id,o])).values()]);
  if(auto&&cur!=null&&STOPR()&&data.some(o=>o.id==cur&&HOLD(o))){const n=cur;closeO();say('تم تعديل الأوردر '+NI(n)+' وتوقف العمل عليه حتى يوافق المحاسب')}
+ if(qe&&!qe.error)EDO={k:ek,l:qe.data.map(o=>({...o,xe:1}))};
+ else if(qe&&!auto)say('تعذر تحميل الأوردرات المعدلة من الأيام السابقة: '+qe.error.message);
  const have=new Set(data.map(o=>o.id)),full=[...data,...((qx&&qx.data)||[]).filter(o=>!have.has(o.id))];
+ full.forEach(o=>have.add(o.id));if(EDO.k===ek)full.push(...EDO.l.filter(o=>!have.has(o.id)));
  const busy=auto&&(cur!=null||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))||[...document.querySelectorAll('#panel input,#panel select,#panel textarea')].some(i=>i.value&&!(/^dt\d+$/.test(i.id)&&i.value===i.defaultValue)));
  if(busy){LATEST=withArc(full);return}
  LATEST=null;ORD=withArc(full);paint();
@@ -1184,16 +1191,19 @@ function arcBody(){
  const L=rows.filter(SHOW[R]);
  return '<h3>'+dayName(dd)+' '+fmt(ARC_DAY)+' — '+L.length+' أوردر</h3>'+(L.map(card).join('')||'<p class="em">لا توجد أوردرات في هذا اليوم.</p>')}
 // التابات: كل تاب يعرض أوردراته فقط. الأوردر الواحد قد يظهر في أكثر من تاب (مثلاً أُلغي اليوم)
-const TABS={today:'أوردرات اليوم',old:'أوردرات سابقة تنتظر إجراء',cx:'أوردرات أُلغيت',fail:'أوردرات لم تُسلَّم',pk:'أوردرات بسيارة العميل',rej:'أوردرات مرفوضة',arc:'أوردرات الأيام السابقة'};
-const TEMP={today:'لا توجد أوردرات اليوم.',old:'لا توجد أوردرات سابقة تنتظر إجراء.',cx:'لا توجد أوردرات ملغاة خلال آخر '+CXDAYS+' أيام.',fail:'لا توجد أوردرات لم تُسلَّم.',pk:'لا توجد أوردرات بسيارة العميل خلال آخر '+XDAYS+' يوماً.',rej:'لا توجد أوردرات مرفوضة خلال آخر '+XDAYS+' يوماً.'};
+const TABS={today:'أوردرات اليوم',old:'أوردرات سابقة تنتظر إجراء',ed:'أوردرات معدلة',wait:'أوردرات في انتظار الاستكمال',out:'أوردرات قيد التسليم',cx:'أوردرات أُلغيت',fail:'أوردرات لم تُسلَّم',pk:'أوردرات بسيارة العميل',rej:'أوردرات مرفوضة',arc:'أوردرات الأيام السابقة'};
+const TEMP={today:'لا توجد أوردرات اليوم.',old:'لا توجد أوردرات سابقة تنتظر إجراء.',ed:'لا توجد أوردرات معدلة خلال آخر '+XDAYS+' يوماً.',wait:'لا توجد أوردرات في انتظار الاستكمال.',out:'لا توجد أوردرات قيد التسليم.',cx:'لا توجد أوردرات ملغاة خلال آخر '+CXDAYS+' أيام.',fail:'لا توجد أوردرات لم تُسلَّم.',pk:'لا توجد أوردرات بسيارة العميل خلال آخر '+XDAYS+' يوماً.',rej:'لا توجد أوردرات مرفوضة خلال آخر '+XDAYS+' يوماً.'};
 // تابات تظهر لأدوار محددة فقط
-const TABR={pk:['rep','acc','wh'],rej:['rep','acc']},tabOk=k=>!TABR[k]||TABR[k].includes(R);
+const TABR={ed:['rep','acc','wh','route','fac'],wait:['rep','acc','wh','route','fac'],out:['rep','acc','wh','route'],pk:['rep','acc','wh'],rej:['rep','acc']},tabOk=k=>!TABR[k]||TABR[k].includes(R);
+// خرج للتسليم ولم يُسلَّم بعد. ما تعذّر تسليمه له تاب «لم تُسلَّم». المخزن يراه في هذا التاب فقط، فلا يمر على SHOW
+const OUT=o=>o.status=='out'&&!CX(o)&&!FL(o)&&!DS(o)&&!PK(o);
 const xIn=o=>OPEN_ST.includes(o.status)||new Date(o.updated_at||o.created_at)>=dayStart(XDAYS);
 function tabData(){
- const vis=ORD.filter(SHOW[R]).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),old=vis.filter(o=>!isToday(o)&&needsMe(o));
+ // xe: معدَّل من أيام سابقة حُمِّل لتاب «معدلة» فقط، فلا يغيّر أعداد باقي التابات
+ const all=ORD.filter(SHOW[R]).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),vis=all.filter(o=>!o.xe),old=vis.filter(o=>!isToday(o)&&needsMe(o));
  const hld=STOPR()?vis.filter(o=>HOLD(o)&&!isToday(o)):[];
  const rst=['rep','wh','fac'].includes(R)?vis.filter(o=>RW(o)&&!isToday(o)&&!old.includes(o)&&!HOLD(o)):[];
- return{today:vis.filter(isToday),old,rst,hld,cx:vis.filter(o=>CX(o)&&new Date(o.cancelled_at)>=dayStart(CXDAYS)),fail:vis.filter(FL),pk:vis.filter(o=>PK(o)&&!CX(o)&&xIn(o)),rej:vis.filter(o=>o.status=='rejected'&&!CX(o)&&xIn(o))}}
+ return{today:vis.filter(isToday),old,rst,hld,ed:all.filter(o=>ED(o).length&&!CX(o)&&xIn(o)),wait:vis.filter(RW),out:ORD.filter(OUT).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),cx:vis.filter(o=>CX(o)&&new Date(o.cancelled_at)>=dayStart(CXDAYS)),fail:vis.filter(FL),pk:vis.filter(o=>PK(o)&&!CX(o)&&xIn(o)),rej:vis.filter(o=>o.status=='rejected'&&!CX(o)&&xIn(o))}}
 const tabN=(D,k)=>k=='old'?D.old.length+D.rst.length+D.hld.length:D[k].length;
 function drawer(D){const on=!!D&&DRO;$('#drw').hidden=$('#drb').hidden=!on;$('#appS').classList.toggle('dro',on);if(!on)return;
  $('#drw').innerHTML='<div class="dh">جميع الأوردرات<button class="sec" data-a="drx" aria-label="إغلاق القائمة">✕</button></div>'+Object.keys(TABS).filter(tabOk).map(k=>'<button data-a="tab" data-tab="'+k+'" aria-current="'+(k==TAB)+'">'+TABS[k]+(k=='arc'?'':'<b>'+tabN(D,k)+'</b>')+'</button>').join('')}
@@ -1203,7 +1213,7 @@ function listHTML(D){
  if(TAB=='arc'){const chips=[];
   for(let k=1;k<=14;k++){const d=dayStart(k),key=dayKey(d);chips.push('<button class="dchip" data-a="day" data-day="'+key+'" aria-pressed="'+(key===ARC_DAY)+'">'+(k==1?'أمس':dayName(d))+'<small>'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'</small></button>')}
   return h+'<h2>'+TABS.arc+'</h2><div class="arc"><div class="dchips">'+chips.join('')+'</div><div class="dpick">أو اختر تاريخاً: <span class="dw"><input type="date" id="arcd" max="'+dayKey(dayStart(1))+'" value="'+(ARC_DAY||'')+'"><span class="dv xhide">'+(ARC_DAY?fmt(ARC_DAY):'اختر التاريخ')+'</span></span></div><div id="arcbody">'+arcBody()+'</div></div>'}
- h+='<h2>'+(TAB=='today'?(R=='rep'?'أوردراتي':RN[R])+' — اليوم <small>'+dayName(t)+' '+fmt(dayKey(t))+' • '+D.today.length+'</small>':TABS[TAB]+' <small>'+tabN(D,TAB)+(TAB=='cx'?' • آخر '+CXDAYS+' أيام':TABR[TAB]?' • آخر '+XDAYS+' يوماً':'')+'</small>')+'</h2>'+(tabN(D,TAB)?D[TAB].map(card).join(''):'<p class="em">'+TEMP[TAB]+'</p>');
+ h+='<h2>'+(TAB=='today'?(R=='rep'?'أوردراتي':RN[R])+' — اليوم <small>'+dayName(t)+' '+fmt(dayKey(t))+' • '+D.today.length+'</small>':TABS[TAB]+' <small>'+tabN(D,TAB)+(TAB=='cx'?' • آخر '+CXDAYS+' أيام':TABR[TAB]&&!['wait','out'].includes(TAB)?' • آخر '+XDAYS+' يوماً':'')+'</small>')+'</h2>'+(tabN(D,TAB)?D[TAB].map(card).join(''):'<p class="em">'+TEMP[TAB]+'</p>');
  if(TAB=='old'){
   if(D.rst.length)h+='<section class="old"><div class="oh">⏳ في انتظار الاستكمال <b>'+D.rst.length+'</b></div>'+D.rst.map(card).join('')+'</section>';
   if(D.hld.length)h+='<section class="old"><div class="oh">⏸ متوقفة عند المحاسب <b>'+D.hld.length+'</b></div>'+D.hld.map(card).join('')+'</section>'}
@@ -1329,7 +1339,7 @@ function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-i
 function lateInfo(o){
  if(CX(o))return null;
  const now=Date.now();
- if(o.status=='review'){const le=ED(o).slice(-1)[0],ms=now-new Date(HOLD(o)&&le?le.at:o.created_at);return ms>30*60e3?{who:'المحاسب',ms}:null}
+ if(o.status=='review'){const le=ED(o).slice(-1)[0],ms=now-new Date(HOLD(o)&&le?le.at:o.created_at);return ms>30*60e3?{who:R=='acc'?RN.acc:'المحاسب',ms}:null}
  if(DS(o))return null;
  const ms=now-new Date(o.updated_at||o.created_at),D=2*864e5;
  if(o.status=='approved')return ms>D?{who:(o.needs_cut&&!o.cut_done)?'المصنع':'المخزن',ms}:null;
