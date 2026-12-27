@@ -205,6 +205,7 @@ section.cxs{border-right-color:#6b7280}section.cxs .oh b{background:#6b7280}
 #stage.sed .sheet tr.edt td:not(.c):not(.x),#stage.sed .sheet tr.edt td input{background:#ffe9a8}
 .edg{font-size:13px;font-weight:700;color:#9a3412;padding:0 6px 5px;text-align:right}
 #stage.edm .xb{display:none}
+.sheet tr.lk td:not(.c):not(.x),.sheet tr.lk td input{background:#e5e7eb;cursor:not-allowed}.sheet tr.lk button{display:none}.sheet tr.lk td.c::after{content:'🔒 مقصوص';font-size:12px;font-weight:700;white-space:nowrap}
 #ebar{max-width:820px;margin:0 auto 24px;padding:12px;background:var(--bar);border-radius:10px;border:2px solid #d97706}
 #ebar textarea{width:100%;min-height:80px;font:inherit;padding:8px;border-radius:8px;border:1px solid #d97706;background:transparent;color:var(--fg);margin:6px 0}
 #stage.cx .sheet{background:#e4e4e4;color:#777}
@@ -235,6 +236,7 @@ button{padding:7px 13px;font-size:14px;transition:filter .15s,box-shadow .15s,tr
 .sheet .x button{padding:2px 6px}
 .sheet .edtg{padding:3px 12px;font-size:14px}
 .acts{gap:6px}
+.acts button.cpm{order:9;margin-right:auto;align-self:flex-end;padding:2px 8px;font-size:11px;border-radius:6px}
 .oc{transition:box-shadow .15s,transform .15s}
 .newo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;margin:4px 0 14px;font-size:16px;border-radius:10px}
 .newo i{font-style:normal;font-size:22px;line-height:1}
@@ -1255,6 +1257,27 @@ async function act(id,a,reason){let p={};
 let EDIT=null,EDW=null,NEWO=false; // NEWO: نموذج «أوردر جديد» مفتوح عند المندوب
 const CAN_ED=['review','approved','ready'];
 const CUTW='⚠️ تنبيه: هذا الأوردر تم قصه بالفعل في المصنع. أي تعديل الآن قد لا يطابق ما تم قصه، وسيُكتب على الأوردر أنه «تم تعديله بعد القص» ويصل ذلك للجميع. تواصل مع المصنع قبل المتابعة.';
+// المندوب بعد القص: الأصناف المقصوصة مقفولة وباقي الأوردر متاح للتعديل
+const CUTL='هذا الأوردر تم قصه بالفعل في المصنع. الأصناف المقصوصة مقفولة ولا يمكن تعديلها أو حذفها، ويمكنك تعديل باقي الأوردر. بعد الحفظ يُكتب على الأوردر أنه «تم تعديله بعد القص» ويصل ذلك للجميع. وإذا أضفت صنفاً جديداً للقص فتواصل مع المصنع.';
+function askEdit(id){rdyX();const o=ORD.find(x=>x.id==id)||{id},d=document.createElement('div');d.id='rdy';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML='<div class="bx"><h2>تعديل أوردر تم قصه؟</h2><p>'+esc(NB(o)+' — '+(o.customer_name||''))+'</p><p>'+CUTL+'</p><div class="acts"><button data-a="editgo" data-id="'+id+'">نعم، متابعة التعديل</button><button class="sec" data-a="rdyx">تراجع</button></div></div>';
+ document.body.appendChild(d);d.querySelector('button').focus()}
+// تُحدَّد عند فتح التعديل: كل سطور أمر القص، والأصناف المرتبطة بها في أمر التشغيل
+function cutKeys(b){const w=new Set(b.items.filter(x=>x.cut).map(x=>x.id)),src={};
+ [...ct.rows].forEach(c=>{const t=c.dataset.src&&tb.querySelector('tr[data-id="'+c.dataset.src+'"]');if(t){src[c.dataset.db]=t.dataset.db;return}
+  // سطر كُتب يدوياً في أمر القص: يُقفل الصنف الذي يحمل نفس الاسم
+  const n=nz(c.cells[3].querySelector('input').value),x=n&&b.items.find(x=>!w.has(x.id)&&nz(x.name)===n);if(x)w.add(x.id)});
+ return{w:b.items.filter(x=>w.has(x.id)),c:b.cut,src}}
+// يعيد الأصناف المقصوصة إلى قيمها الأصلية ويقفلها (يلزم أيضاً لو قصّ المصنع الأوردر أثناء التعديل)
+function lockCut(){if(!EDIT||!EDIT.cut||R!='rep')return;const K=EDIT.lk;
+ if(isD()&&EDIT.base.ex.order_kind!='direct'){kindSet(EDIT.base.ex.order_kind);$('#lp').value=EDIT.base.lp;sync()}
+ const put=(t,add,x,v)=>{let r=[...t.rows].find(r=>r.dataset.db===x.id);if(!r){add();r=t.rows[t.rows.length-1];r.dataset.db=x.id}
+  v.forEach((y,i)=>{const e=r.cells[i+1].querySelector('input');e.value=y;e.readOnly=true});r.classList.add('lk');r.querySelectorAll('button').forEach(b=>b.disabled=true);return r};
+ const ids={};
+ K.w.forEach(x=>{const r=put(tb,addRow,x,[q3(x.qty),x.unit,x.name,x.price,x.note]),b=r.querySelector('.cutb');ids[x.id]=r.dataset.id;b.textContent=x.cut?'✓ قص':'✂ قص';b.classList.toggle('ok',x.cut)});
+ const L=new Set(Object.values(ids));[...ct.rows].forEach(r=>{if(!r.dataset.db&&L.has(r.dataset.src))r.remove()});
+ K.c.forEach(x=>{const r=put(ct,addCut,x,[q3(x.qty),x.unit,x.name,x.note]),s=ids[K.src[x.id]];if(s)r.dataset.src=s;else delete r.dataset.src});
+ num(tb);num(ct)}
 const eRows=(t,pr)=>[...t.rows].map(r=>{const v=i=>r.cells[i].querySelector('input').value.trim(),x={id:r.dataset.db||'',qty:nu(v(1)),unit:v(2),name:v(3),note:v(pr?5:4)};if(pr){x.price=nu(v(4));x.cut=r.querySelector('.cutb').classList.contains('ok')}return x});
 const eState=raw=>{const nc=isD()&&!raw;const {items,cut,finance,client_pickup,customer_code,order_kind,ext_warehouse,...header}=payload();return{header,ex:{customer_code,order_kind,ext_warehouse},finance,pickup:client_pickup,lp:$('#lp').value.trim(),items:eRows(tb,true).map(x=>nc?{...x,cut:false}:x),cut:nc?[]:eRows(ct,false)}};
 const dObj=(a,b)=>{const d={};for(const k in b)if(b[k]!==a[k])d[k]=b[k];return d};
@@ -1263,17 +1286,17 @@ function dRows(a,b){const m=new Map(a.filter(x=>x.id).map(x=>[x.id,x])),upd=[],a
  const del=[...m.keys()];return upd.length||add.length||del.length?{upd,add,del}:null}
 async function editO(id,ok){const o=await openO(id);if(!o)return;
  if(CX(o)||!CAN_ED.includes(o.status)){closeO();await load();say('لا يمكن تعديل هذا الأوردر الآن، حالته تغيرت');return}
- if(o.cut_done&&!ok){EDW=id;paint();return}
- EDW=null;EDIT={id,cut:!!o.cut_done,n:ED(o).length,base:eState(true)};
- $('#lp').readOnly=o.status!='review'&&!DS(o);$('#okd').disabled=o.status!='review'||!!o.recheck;
- tb.querySelectorAll('input').forEach(i=>i.dataset.p=i.value);
+ if(o.cut_done&&!ok){if(R=='rep'){paint();askEdit(id);return}EDW=id;paint();return}
+ EDW=null;EDIT={id,cut:!!o.cut_done,n:ED(o).length,base:eState(true)};EDIT.lk=cutKeys(EDIT.base);
+ $('#lp').readOnly=o.status!='review'&&!DS(o);$('#okd').disabled=o.status!='review'||!!o.recheck||(R=='rep'&&!!o.cut_done);
+ tb.querySelectorAll('input').forEach(i=>i.dataset.p=i.value);lockCut();
  $('#ebar').innerHTML='<b>ماذا عدّلت؟ (مطلوب)</b><textarea id="enote" placeholder="اكتب ما عدّلته: كمية أو سعر أو صنف. مثال: زودت كمية الصنف الأول"></textarea><small>هذه الملاحظة يراها المخزن والمصنع وخط السير، فلا تكتب فيها أرقام الأسعار. وإذا غيّرت كمية أو سعراً فراجع خانة «قيمة البضاعة». '+(R=='acc'?'بعد الحفظ يُكتب على الأوردر أنه تم تعديله بواسطتك، وينتظر ضغطك على «موافقة» حتى يستمر العمل عليه.':'بعد الحفظ يعود الأوردر إلى المحاسب ليوافق عليه من جديد، ويتوقف العمل عليه حتى يوافق.')+'</small><div class="acts"><button data-a="esave">حفظ التعديل</button><button class="sec" data-a="close">تراجع بدون حفظ</button></div>';
  paint()}
 // تغيير صنف مضاف للقص ينعكس على سطره في أمر القص، ما لم يكن السطر مختلفاً عنه عمداً
 tb.addEventListener('input',e=>{if(!EDIT)return;const td=e.target.closest('td'),tr=e.target.closest('tr'),p=e.target.dataset.p??'';e.target.dataset.p=e.target.value;
  const k={1:1,2:2,3:3,5:4}[td.cellIndex],c=k&&ct.querySelector('tr[data-src="'+tr.dataset.id+'"]');if(!c)return;
  const i=c.cells[k].querySelector('input');if(i.value===p)i.value=e.target.value});
-async function saveEdit(btn){const s=eState(),b=EDIT.base,id=EDIT.id,note=$('#enote').value.trim();
+async function saveEdit(btn){lockCut();const s=eState(),b=EDIT.base,id=EDIT.id,note=$('#enote').value.trim();
  if(!s.header.customer_name){say('اكتب اسم العميل أولاً');return}
  if([...s.items,...s.cut].some(x=>!x.name&&(x.id||x.qty||x.unit||x.note||x.price))){say('يوجد سطر بدون اسم صنف. اكتب اسم الصنف أو احذف السطر');return}
  if(!s.items.some(x=>x.name)){say('لا يمكن حذف كل الأصناف. استخدم «إلغاء الأوردر» بدلاً من ذلك');return}
@@ -1295,7 +1318,7 @@ async function saveEdit(btn){const s=eState(),b=EDIT.base,id=EDIT.id,note=$('#en
  say('جارٍ حفظ التعديل…');btn.disabled=true;
  const {error}=await db.rpc(ME.role=='accountant'?'edit_order_acc':HASP?'edit_order_v2':'edit_order',{p_id:id,p});btn.disabled=false;
  if(error){
-  if(/CUT_NOW/.test(error.message)){EDIT.cut=true;paint();window.scrollTo(0,0);say('المصنع قصّ الأوردر أثناء تعديلك. اقرأ التنبيه، ثم اضغط «حفظ التعديل» مرة أخرى إذا أردت المتابعة');return}
+  if(/CUT_NOW/.test(error.message)){EDIT.cut=true;if(R=='rep')$('#okd').disabled=true;lockCut();paint();window.scrollTo(0,0);say(R=='rep'?'المصنع قصّ الأوردر أثناء تعديلك، فأُعيدت الأصناف المقصوصة إلى أصلها وقُفلت. راجع باقي تعديلك و«قيمة البضاعة» ثم اضغط «حفظ التعديل» مرة أخرى':'المصنع قصّ الأوردر أثناء تعديلك. اقرأ التنبيه، ثم اضغط «حفظ التعديل» مرة أخرى إذا أردت المتابعة');return}
   say(error.code=='PGRST202'&&ME.role=='accountant'?'شغّل ملف accountant-edit-prices.sql في Supabase أولاً':'تعذر حفظ التعديل: '+error.message);return}
  closeO();await load();window.scrollTo(0,0);const n=ORD.find(x=>x.id==id);say(n&&['approved','ready'].includes(n.status)?'تم حفظ التعديل، لكن الأوردر '+NI(id)+' لم يعد إلى المحاسب. أبلغ الأدمن':R=='acc'?'تم حفظ تعديل الأوردر '+NI(id)+' باسمك ✓ اضغط «موافقة» ليستمر العمل عليه':'تم تعديل الأوردر '+NI(id)+' وإرساله إلى المحاسب للموافقة ✓')}
 const editHTML=o=>{const E=ED(o),e=E[E.length-1];if(!e)return '';const ac=E.some(x=>x.after_cut);
@@ -1310,6 +1333,32 @@ async function failO(id,reason){if(NDB)return;NDB=true;say('جارٍ التنف�
  NDL=null;REJTXT='';closeO();await load();say('تم تسجيل عدم تسليم الأوردر '+NI(id)+' ✓')}
 const failHTML=o=>FL(o)?'<small class="cxr">✖ لم يتم التسليم — السبب: '+esc(o.fail_reason)+'</small><small>'+esc((o.failed_by_name?o.failed_by_name+' — ':'')+eWhen({at:o.failed_at}))+'</small>':'';
 const cancelHTML=o=>CX(o)?'<small class="cxr">🚫 ملغي'+(o.cancelled_by_name?' — ألغاه: '+esc(o.cancelled_by_name):'')+(o.cancel_reason?' — السبب: '+esc(o.cancel_reason):'')+'</small>':'';
+/* ===== رسالة العميل: نص جاهز حسب حالة الأوردر، ينسخه المندوب ويرسله للعميل ===== */
+// موعد التسليم محفوظ كنص «اليوم dd/mm/yyyy»: نضيف «اليوم» أو «غداً» بحسب وقت النسخ، والموعد الذي فات لا يُكتب
+const etaTxt=v=>{v=nz(v);const m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(AD(v));if(!m)return v;const k=Math.round((new Date(+m[3],m[2]-1,+m[1])-dayStart(0))/864e5);return k<0?'':(k==0?'اليوم ':k==1?'غداً ':'يوم ')+v};
+function cMsg(o){
+ if(CX(o)||HOLD(o)||DS(o)||FL(o))return '';
+ const l=SHL(o).slice(-1)[0],s=shS(o),fc=shC(o),q=RS(o),cut=o.status=='approved';
+ if(cut?!(o.needs_cut&&(o.cut_done||(fc&&SHO(o)))):!(o.status=='ready'||(o.status=='out'&&!PK(o)&&o.driver_name)))return '';
+ // نقص المصنع ينتهي إذا أكد المصنع اكتمال القص، ويبقى إذا وافق المندوب عليه ثم عُدّل الأوردر بعد القص
+ const kept=cut&&s=='old'&&fc&&l.ok_by&&o.cut_done&&ED(o).filter(e=>new Date(e.at)>new Date(l.at)).every(e=>e.after_cut);
+ let I=(SHO(o)&&!(cut&&fc&&s=='open'&&o.cut_done))||kept?l.items:[];
+ if(fc&&(q=='done'||(cut&&q=='cut')))I=[];
+ if(q=='wait'||(q=='cut'&&!cut))I=[...I,...rL(o).items.filter(x=>!I.some(y=>nz(y.name)==nz(x.name)))];
+ const n='الأوردر الخاص بك رقم '+(o.daily_no?o.daily_no+(o.daily_on&&o.status!='out'?' بتاريخ '+fmt(o.daily_on):''):o.id),t=etaTxt(o.eta);
+ let m=cut?'تم قص '+n+(I.length||(s=='old'&&!['cut','done'].includes(q))?'':' بالكامل')
+  :o.status=='ready'?n+' جاهز للشحن':'استعد لاستلام '+n+(t?' '+t:'')+' مع المندوب '+o.driver_name;
+ m+=I.length?(cut&&!fc?'، وتنقصه الكميات التالية:':'، ما عدا الكميات الناقصة التالية:')+'\n'+I.map(x=>'- '+x.name+': '+q3(x.missing)+(x.unit?' '+x.unit:'')).join('\n')+(q=='wait'?'\nوجارٍ استكمال الباقي.':q=='cut'&&!cut?'\nوتم قص الباقي وجارٍ تجهيزه للشحن.':''):'.';
+ if(o.status=='out'&&o.driver_phone)m+='\nرقم المندوب: '+o.driver_phone;
+ return 'عميلنا العزيز،\n'+m+'\n\nطيبة جروب'}
+async function copyMsg(id){const o=(LATEST||ORD).find(x=>x.id==id),m=o&&cMsg(o);
+ if(!m){say('تغيرت حالة الأوردر، اضغط «تحديث» ثم حاول مرة أخرى');return}
+ let ok=false;try{await navigator.clipboard.writeText(m);ok=true}catch(e){}
+ if(!ok){const x=document.createElement('textarea');x.value=m;x.readOnly=true;x.style.cssText='position:fixed;top:0;opacity:0;font-size:16px';document.body.appendChild(x);x.select();x.setSelectionRange(0,m.length);try{ok=document.execCommand('copy')}catch(e){}x.remove()}
+ if(ok){say('تم نسخ رسالة العميل ✓');return}
+ rdyX();const d=document.createElement('div');d.id='rdy';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML='<div class="bx"><h2>رسالة العميل</h2><p>تعذر النسخ التلقائي. انسخ النص من هنا:</p><textarea readonly rows="8" style="width:100%;font:inherit">'+esc(m)+'</textarea><div class="acts"><button class="sec" data-a="rdyx">رجوع</button></div></div>';
+ document.body.appendChild(d);d.querySelector('textarea').select()}
 function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-id="${o.id}" class="${c||''}">${t}</button>`;
  if(HOLD(o)&&STOPR())return '<span class="bd w">'+HOLDT(o)+'</span>';
  if(!inSheet)h+=b('open',R=='fac'?'فتح أمر القص':'فتح '+KN(o),'sec');
@@ -1317,6 +1366,7 @@ function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-i
  if((R=='rep'||R=='acc')&&HASE&&CAN_ED.includes(o.status)){
   if(EDW==o.id)h+='<div class="wrn">'+CUTW+'</div>'+b('editgo','متابعة التعديل','rj')+b('editback','تراجع','sec');
   else h+=b('edit','تعديل الأوردر')}
+ if(R=='rep'&&CAN!=o.id&&cMsg(o))h+=b('cpmsg','نسخ رسالة العميل','sec cpm');
  if(R=='rep'&&EDW!=o.id&&CAN!=o.id&&shS(o)=='open')h+=b('okask','موافقة على الشحن ناقصاً');
  if(R=='rep'&&EDW!=o.id&&CAN!=o.id&&HASQ&&!RS(o)&&shC(o)&&['ok','sent'].includes(shS(o)))h+=b('restask','نحتاج لاستكمال الناقص');
  if(R=='rep'&&EDW!=o.id&&HASC&&OPEN_ST.includes(o.status)){
@@ -1359,7 +1409,7 @@ function paint(){
  $('#tabs').hidden=!adm;
  if(adm)$('#tabs').innerHTML=Object.keys(RN).map(k=>`<button data-r="${k}" aria-pressed="${k==R}">${RN[k]}</button>`).join('');
  let h='',D=null;
- if(EDIT)h='<h2>تعديل أوردر '+NI(cur)+'</h2>'+(EDIT.cut?'<div class="wrn">'+CUTW+'</div>':'')+'<div class="acts"><button class="sec" data-a="close">تراجع بدون حفظ</button></div>';
+ if(EDIT)h='<h2>تعديل أوردر '+NI(cur)+'</h2>'+(EDIT.cut?'<div class="wrn">'+(R=='rep'?'⚠️ '+CUTL:CUTW)+'</div>':'')+'<div class="acts"><button class="sec" data-a="close">تراجع بدون حفظ</button></div>';
  else if(cur!=null){const o=ORD.find(x=>x.id==cur)||{id:cur};h=`<h2>${R=='fac'?'أمر القص':KN(o)} — أوردر ${NB(o)}</h2>${o.status?failHTML(o)+reviewHTML(o)+cancelHTML(o):''}<div class="acts">${o.status?acts(o,true):''}<button class="sec" data-a="close">رجوع</button></div>`}
  else if(R=='rep'&&NEWO)h='<h2>أوردر جديد</h2><div class="acts"><button class="sec" data-a="newback">رجوع إلى الأوردرات</button></div>';
  else h=(R=='rep'?'<button class="newo" data-a="new"><i aria-hidden="true">+</i>أوردر جديد</button>':'')+listHTML(D=tabData());
@@ -1381,6 +1431,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  if(a=='close'){closeO();paint();return}
  if(a=='edtog')return showEd(!$('#stage').classList.contains('sed'));
  if(a=='open')return openO(id);
+ if(a=='cpmsg')return copyMsg(id);
  if(a=='day')return loadDay(b.dataset.day);
  if(a=='reject'){REJ=id;REJTXT='';paint();setTimeout(()=>{const x=document.querySelector('.rjt[data-id="'+id+'"]');if(x)x.focus()},50);return}
  if(a=='rejcancel'){REJ=null;REJTXT='';paint();return}
@@ -1405,8 +1456,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  if(a=='cutyes'){rdyX();return act(id,'cut_done')}
  if(a=='cutno')return askShort(id,'cut');
  if(a=='shsend')return sendShort(id,b);
- if(a=='edit'){const o=ORD.find(x=>x.id==id);CAN=null;REJ=null;REJTXT='';if(o&&o.cut_done){EDW=id;paint();return}return editO(id)}
- if(a=='editgo')return editO(id,true);
+ if(a=='edit'){const o=ORD.find(x=>x.id==id);CAN=null;REJ=null;REJTXT='';if(o&&o.cut_done){if(R=='rep'){paint();askEdit(id);return}EDW=id;paint();return}return editO(id)}
+ if(a=='editgo'){rdyX();return editO(id,true)}
  if(a=='editback'){EDW=null;paint();return}
  if(a=='esave')return saveEdit(b);
  if(a=='cancel'){EDW=null;CAN=id;REJTXT='';paint();return}
@@ -1514,7 +1565,7 @@ $('#cmk').addEventListener('input',()=>{$('#mk').value=$('#cmk').value});
 boot();
 </script>
 
-<div id="ver">Version 3.6 - Developer <b>Ahmed Awd </b></div></div>
+<div id="ver">Version 4.0 - Developer <b>Ahmed Awd </b></div></div>
 <script>
 if("serviceWorker" in navigator){
  var had=!!navigator.serviceWorker.controller;
