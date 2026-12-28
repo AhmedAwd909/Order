@@ -68,7 +68,7 @@ th,td{border:1px solid #999;padding:0;font-size:15px}
 th{background:#f1f1f1;padding:8px 4px}
 td input{width:100%;border:0;padding:6px 5px;font:inherit;font-size:15px;background:transparent;color:#111;text-align:center}
 td.n{text-align:center;width:34px}
-td.c{border:0;text-align:center;padding:0 4px}
+td.c{border:0;text-align:center;padding:0 3px}
 .cutb{padding:4px 8px;font-size:13px;background:#b45309;white-space:nowrap}
 .cutb.ok{background:#15803d}
 .x{width:28px;text-align:center}
@@ -151,7 +151,22 @@ section.old>.oc.late{border-color:#dc262666}
 .rj{background:#b3261e}
 .bd{font-size:12px;padding:2px 10px;border-radius:999px;background:#0b6e9922;color:var(--accent);white-space:nowrap}
 .bd.w{color:#b45309}.bd.b{color:#c62828}
-.stp{display:flex;gap:4px;margin:8px 0 2px}.stp i{flex:1;height:5px;border-radius:3px;background:#8884}.stp i.on{background:var(--accent)}
+/* مراحل الأوردر: دوائر متصلة. dn مرحلة تمت، cu المرحلة الحالية، bad توقفت عندها */
+/* الشريط رأسي على شمال الكارت بجانب البيانات، والأزرار تحت البيانات (وبعرض الكارت كله على الموبايل) */
+.ob{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;column-gap:12px;margin-top:6px}
+.ob>.oi,.ob>.acts{grid-column:1;min-width:0}
+.ob>.acts{align-self:end}
+.stp{grid-column:2;grid-row:1/3;align-self:start;margin:2px 0 0;padding:0 10px 0 0;list-style:none;border-right:1px solid #8883}
+.stp li{display:flex;align-items:center;gap:7px;height:22px;position:relative;color:#7b8794}
+.stp li+li:before{content:"";position:absolute;top:-11px;right:8px;width:2px;height:22px;background:#8884}
+.stp li.dn:before,.stp li.cu:before{background:var(--accent)}
+.stp i{position:relative;z-index:1;flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--bar);border:1.5px solid #8886}
+.stp svg{width:10px;height:10px}
+.stp b{font-size:11px;font-weight:400;line-height:1.2;white-space:nowrap}
+@media(max-width:600px){.ob{column-gap:8px}.ob>.acts{grid-column:1/-1}.stp{grid-row:1;padding-right:8px}}
+.stp .dn i{background:var(--accent);border-color:var(--accent);color:#fff}.stp .dn b{color:var(--fg)}
+.stp .cu i{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 3px #4cb8e633}.stp .cu b{color:var(--accent);font-weight:700}
+.stp .cu.bad i{border-color:#dc2626;color:#dc2626;box-shadow:0 0 0 3px #dc262626}.stp .cu.bad b{color:#dc2626}
 .em{opacity:.7;font-size:14px}
 .xb{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:6px 10px}
 #stage.ro input,#stage.ro textarea{pointer-events:none}
@@ -182,8 +197,8 @@ section.old>.oc.late{border-color:#dc262666}
 #msg:empty{display:none}
 .oc.cx,section.old>.oc.cx{background:#8883;border:1px dashed #888;box-shadow:none}
 .oc.cx .tp b{text-decoration:line-through;opacity:.6}
-.oc.cx>small:not(.cxr){opacity:.5}
-.oc.cx .stp i.on{background:#888}
+.oc.cx .oi>small:not(.cxr){opacity:.5}
+.oc.cx .stp{opacity:.6}.oc.cx .stp .dn i{background:#888;border-color:#888}.oc.cx .stp .dn:before,.oc.cx .stp .cu:before{background:#888}
 .oc.cx .acts button{background:#6b7280}
 .bd.x{width:auto;background:#6b7280;color:#fff;font-weight:700}
 .oc small.cxr,small.cxr{display:block;color:#dc2626;font-weight:700;opacity:1}
@@ -249,7 +264,7 @@ section.cxs{border-right-color:#6b7280}section.cxs .oh b{background:#6b7280}
 /* ===== أزرار أصغر + hover ===== */
 button{padding:7px 13px;font-size:14px;transition:filter .15s,box-shadow .15s,transform .15s}
 .sheet button{padding:9px 16px;font-size:16px}
-.sheet .cutb{padding:4px 8px;font-size:13px}
+.sheet .cutb{padding:3px 5px;font-size:11px;border-radius:6px}
 .sheet .x button{padding:2px 6px}
 .sheet .edtg{padding:3px 12px;font-size:14px}
 .acts{gap:6px}
@@ -269,6 +284,32 @@ button:not(:disabled):hover{filter:brightness(1.1);box-shadow:0 2px 8px #0003;tr
 .sheet .x button:hover{box-shadow:none;transform:none}
 .tabs button[aria-pressed=false]:hover,.dchip[aria-pressed=false]:hover{border-color:var(--accent);color:var(--accent)}
 .oc:hover,section.old>.oc:hover,details.old>.oc:hover,details.arc .oc:hover{box-shadow:0 4px 14px #0003;transform:translateY(-1px)}
+}
+/* ===== خانات مندوب التسليم في خط السير ===== */
+.acts .mdb{flex:1 1 100%;max-width:640px;display:flex;flex-direction:column;gap:10px;margin-top:6px;padding:12px;border:1px solid #8884;border-radius:10px;background:#8881}
+.acts .mdr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;align-items:center}
+.acts .mdb.many .mdr{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 38px}
+.acts .mdb input:not([type=checkbox]),.acts .mdb select{width:100%;height:40px;padding:6px 10px;box-sizing:border-box;background:var(--bar)}
+.acts .mdr input[type=tel]{text-align:center}
+.acts .mdr button{width:38px;height:40px;padding:0;background:transparent;color:#dc2626;border:1px solid #dc262666}
+.acts .mdx{display:flex;flex-direction:column;gap:8px}.acts .mdx[hidden]{display:none}
+.acts .mdx>button{align-self:flex-start;background:transparent;color:var(--accent);border:1px dashed var(--accent)}
+.acts .mdl{display:flex;gap:8px;align-items:center;align-self:flex-start;font-size:14px;font-weight:700;cursor:pointer}
+.acts .mdl input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--accent)}
+.acts .mdf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:10px;border-top:1px solid #8884}
+.acts .mdb .mdf .dw{flex:0 1 160px;width:160px}.acts .mdf .dv{color:var(--fg)}
+.acts .mdf button{height:40px;margin-right:auto;padding:0 18px}
+@media(max-width:600px){
+.acts .mdb{padding:10px}
+.acts .mdb input:not([type=checkbox]),.acts .mdb select{padding:4px 6px}
+.acts .mdr,.acts .mdb.many .mdr{gap:6px}
+.acts .mdr input[type=tel]{font-size:14px}
+.acts .mdb.many .mdr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px}.acts .mdr button{width:34px}
+.acts .mdf button{flex:1 1 100%;margin:0}
+}
+@media(max-width:360px){
+.acts .mdb.many .mdr{grid-template-columns:minmax(0,1fr) 34px}
+.acts .mdb.many .mdr>:first-child{grid-column:1/-1}
 }
 /* ===== جميع الأوردرات: قائمة جانبية ===== */
 .allb{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:6;display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 10px;background:var(--bar);color:var(--fg);border:1px solid var(--accent);box-shadow:0 2px 8px #0003}
@@ -335,7 +376,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <div class="r"><label>اسم المدير:</label><input id="mgn"><label class="s">التليفون:</label><input id="mgt" type="tel" inputmode="tel"></div>
   <div class="r"><label>عنوان العميل بالتفصيل:</label><input id="cadr"><label class="s pk"><input type="checkbox" id="cpk">التحميل بسيارة العميل</label></div>
   <table>
-    <thead><tr><th style="width:34px">م</th><th style="width:92px">العدد</th><th style="width:90px">الوحدة</th><th>الصنف</th><th style="width:100px">سعر الوحدة</th><th style="width:130px">ملاحظات</th><th class="no-exp" style="width:76px;border:0;background:none"></th><th class="x no-exp" style="border:0;background:none"></th></tr></thead>
+    <thead><tr><th style="width:34px">م</th><th style="width:92px">العدد</th><th style="width:66px">الوحدة</th><th>الصنف</th><th style="width:100px">سعر الوحدة</th><th style="width:130px">ملاحظات</th><th class="no-exp" style="width:50px;border:0;background:none"></th><th class="x no-exp" style="border:0;background:none"></th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
   <div class="no-exp" style="margin:-6px 0 12px"><button class="sec" id="bAdd">+ سطر</button></div>
@@ -829,7 +870,7 @@ function toCut(tr,btn){
 }
 function addRow(){
   const tr=document.createElement('tr');tr.dataset.id=++rid;
-  tr.innerHTML='<td class="n"></td><td><input inputmode="decimal"></td><td><input></td><td><input style="text-align:right"></td><td><input inputmode="decimal"></td><td><input></td><td class="c no-exp"><button class="cutb" title="أضف للقص">✂ قص</button></td><td class="x no-exp" style="border:0"><button class="sec" style="background:none;color:#c00" title="حذف">✕</button></td>';
+  tr.innerHTML='<td class="n"></td><td><input inputmode="decimal"></td><td><input></td><td><input></td><td><input inputmode="decimal"></td><td><input></td><td class="c no-exp"><button class="cutb" title="أضف للقص">✂ قص</button></td><td class="x no-exp" style="border:0"><button class="sec" style="background:none;color:#c00" title="حذف">✕</button></td>';
   const [cb,xb]=tr.querySelectorAll('button');
   cb.onclick=()=>toCut(tr,cb);
   xb.onclick=()=>{const c=ct.querySelector('tr[data-src="'+tr.dataset.id+'"]');if(c){c.remove();num(ct)}tr.remove();num(tb)};
@@ -862,6 +903,13 @@ function fitA4(c){
   const x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,o.height);x.drawImage(c,Math.round((w-c.width)/2),0);
   return o;
 }
+// مكتبة الصورة ترسم «180جم» ككلمة واحدة فيدخل الرقم في الحروف. نفصل الرقم (أو الحرف الإنجليزي) عن الحرف العربي في نسخة التصدير فقط، بدون مسافة ظاهرة
+const MIXA='\\u0610-\\u065F\\u066E-\\u06D3\\u06D5-\\u06EF\\u06FA-\\u06FF\\u0750-\\u077F\\uFB50-\\uFDFF\\uFE70-\\uFEFC',MIX=new RegExp('[0-9A-Za-z]+(?=['+MIXA+'])|['+MIXA+']+(?=[0-9A-Za-z])','g');
+function splitMix(d,root){
+  const w=d.createTreeWalker(root,4),L=[];while(w.nextNode())L.push(w.currentNode);
+  L.forEach(n=>{const t=n.nodeValue,c=[...t.matchAll(MIX)].map(m=>m.index+m[0].length);if(!c.length)return;
+    const f=d.createDocumentFragment();[0,...c].forEach((s,i)=>f.appendChild(d.createTextNode(t.slice(s,c[i]))));n.replaceWith(f)});
+}
 async function render(el){
   try{await document.fonts.ready}catch(e){}
   document.querySelectorAll('.sheet').forEach(s=>s.style.zoom=1);document.body.classList.add('exp');
@@ -879,7 +927,8 @@ async function render(el){
         x.style.textAlign=cs.textAlign==='center'?'center':'right';
         x.style.whiteSpace='pre-wrap';x.style.overflow='hidden';
         e.replaceWith(x);
-      });}});
+      });
+      splitMix(d,d.getElementById(el.id));}});
     return fitA4(c);
   }finally{document.body.classList.remove('exp');fit()}
 }
@@ -935,7 +984,6 @@ const ROLEMAP={admin:'admin',rep:'rep',accountant:'acc',warehouse:'wh',route:'ro
 const DRV_UI=false;
 const RN={rep:'المندوب',acc:'الديون',wh:'المخزن',route:'خط السير',fac:'المصنع',drv:'مندوب التسليم'};
 const ST={review:['مراجعة مالية','w'],rejected:['مرفوض','b'],approved:['تمت الموافقة',''],ready:['جاهز للشحن',''],out:['خرج للتسليم',''],delivered:['تم التسليم','']};
-const FLOW=['review','approved','ready','out','delivered'];
 const CX=o=>!!o.cancelled_at;
 const ED=o=>Array.isArray(o.edits)?o.edits:[];
 // إعادة الموافقة: أوردر كان موافَقاً عليه ثم عُدّل، فيتوقف العمل عليه حتى يوافق المحاسب من جديد
@@ -1120,10 +1168,20 @@ const kick=()=>{if(!WA_ON)return;try{db.functions.invoke('send-whatsapp').catch(
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const one=x=>Array.isArray(x)?x[0]:x;
 const scr=n=>['cfgS','loginS','appS'].forEach(i=>$('#'+i).hidden=i!==n);
-const AD=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+// ===== الأرقام إنجليزية دائماً =====
+const AD=s=>String(s??'').replace(/[٠-٩۰-۹]/g,d=>d.charCodeAt(0)&15).replace(/(\d)٫(?=\d)/g,'$1.').replace(/(\d)٬(?=\d)/g,'$1,');
+// كل ما يُكتب يتحول إلى أرقام إنجليزية فوراً مع بقاء المؤشر مكانه. كلمة المرور لا تُمس
+const enIn=i=>{if(!i||!i.matches||!i.matches('input:not([type=password]):not([type=checkbox]):not([type=date]):not([type=file]),textarea'))return false;
+ const v=i.value,f=AD(v);if(f===v)return false;let a=null,b;try{a=i.selectionStart;b=i.selectionEnd}catch(x){}
+ i.value=f;if(a!=null)try{i.setSelectionRange(a,b)}catch(x){}return true};
+['input','change'].forEach(n=>window.addEventListener(n,e=>{if(!e.isComposing)enIn(e.target)},true));
+window.addEventListener('compositionend',e=>{const i=e.target;setTimeout(()=>{if(enIn(i))i.dispatchEvent(new Event('input',{bubbles:true}))})},true);
+// المحفوظ قديماً بأرقام عربية يُعرض بأرقام إنجليزية: التحويل عند قراءة بيانات الجداول فقط
+const enFetch=async(u,o)=>{const q=await fetch(u,o);if(!String(u&&u.url||u).includes('/rest/v1/'))return q;
+ const t=await q.text();return new Response(t?AD(t):null,{status:q.status,statusText:q.statusText,headers:q.headers})};
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const dayFmt=v=>{if(!v)return '';const [y,m,d]=v.split('-').map(Number);return DAYS[new Date(y,m-1,d).getDay()]+' '+fmt(v)};
-['input','change'].forEach(n=>document.addEventListener(n,e=>{const id=e.target.id||'';if(/^dt\d+$/.test(id)){const v=$('#dtv'+id.slice(2));if(v)v.textContent=dayFmt(e.target.value)||'اختر اليوم والتاريخ'}}));
+['input','change'].forEach(n=>document.addEventListener(n,e=>{const id=e.target.id||'';if(/^dt\d+$/.test(id)){const v=$('#dtv'+id.slice(2));if(v)v.textContent=dayFmt(e.target.value)||'اختر اليوم والتاريخ';const w=$('#dtw'+id.slice(2));if(w)w.textContent=fmt(e.target.value)||'اختر التاريخ'}}));
 const nu=v=>{const s=AD(v).replace(/[^0-9.]/g,'');return s&&!isNaN(+s)?s:''};
 // فاصلة كل 3 أرقام في خانة العدد: للعرض فقط، و nu() تحذفها قبل الحفظ
 const q3=v=>{const t=AD(v??'').replace(/٫/g,'.').replace(/[,،٬\s]/g,'');if(!/^\d*\.?\d*$/.test(t))return String(v??'');const [a,...d]=t.split('.');return a.replace(/\B(?=(\d{3})+$)/g,',')+(d.length?'.'+d[0]:'')};
@@ -1157,7 +1215,7 @@ function markRow(r,x,prev){
  d.textContent=i.new?'✎ صنف جديد أُضيف بالتعديل':'✎ تم تعديل: '+Object.keys(EL).filter(k=>k in i.f).map(k=>{const v=k=='price'?(prev??''):k=='qty'?q3(i.f[k]):i.f[k];return EL[k]+(v!==''?' (كان '+v+')':'')}).join(' • ');
  r.cells[3].appendChild(d)}
 const eBy=e=>(e.by_role=='accountant'?'بواسطة المحاسب ':'')+(e.by||'');
-const eWhen=e=>new Date(e.at).toLocaleString('ar-EG',{day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'});
+const eWhen=e=>new Date(e.at).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'});
 // سطر ظاهر دائماً، على الشاشة وفي الملف المُصدَّر، باسم المحاسب الذي عدّل
 function accBy(E,cut){const L=E.filter(e=>e.by_role=='accountant'&&(!cut||(e.cut_lines||[]).length)),e=L[L.length-1];
  return e?'<div class="edby">✎ تم التعديل بواسطة المحاسب: '+esc((e.by||'')+' — '+eWhen(e))+'</div>':''}
@@ -1182,7 +1240,7 @@ function showDb(o,it,cu){const f=one(o.order_finance)||{};blank();
  sync();dv()}
 async function boot(){
  if(!CFG||!/^https?:\/\//.test(CFG.url||'')){scr('cfgS');return}
- try{db=supabase.createClient(CFG.url,CFG.key)}catch(e){scr('cfgS');say('الإعدادات غير صحيحة');return}
+ try{db=supabase.createClient(CFG.url,CFG.key,{global:{fetch:enFetch}})}catch(e){scr('cfgS');say('الإعدادات غير صحيحة');return}
  // حماية: لو سُجّل دخول بحساب آخر (أو خروج) من نافذة أخرى في نفس المتصفح، تتشارك النوافذ نفس الجلسة، فنعيد التحميل بدل تنفيذ إجراءات بحساب خاطئ
  db.auth.onAuthStateChange((ev,s)=>{
   if(!ME||window.__lo)return;
@@ -1205,7 +1263,7 @@ const SEL='id,customer_name,customer_address,status,needs_cut,cut_done,driver_na
 let HASC=true,HASE=true,HASR=true,HASP=true,HASF=true,HASD=true,HASN=true,HASS=true,HASQ=true,HAST=true,HASI=true; // HASI: عمود أمر الاستفسار في inquiry-order.sql؛ HAST: عمود المرتجع في route-delivery.sql؛ HASQ: أعمدة استكمال الباقي في factory-shortage.sql
  // HASN: ملف delivery-failed.sql؛ HASP: ملف daily-number-client-pickup.sql
 const CXDAYS=7,XDAYS=30; // XDAYS: مدة تابات «معدلة» و«بسيارة العميل» و«مرفوضة»
-const sel=()=>SEL+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'')+(HASP?',client_pickup,daily_no,daily_on':'')+(HASF?',cut_no,cut_on':'')+(HASD?',customer_code,order_kind,ext_warehouse':'')+(HASN?',fail_reason,failed_at,failed_by_name':'')+(HASS?',shortages':'')+(HASQ?',rest,rest_at':'')+(HAST?',delivery_returns':'')+(HASI?',is_inquiry,inquiry_ok_at':'');
+const sel=()=>(['admin','rep','accountant'].includes(ME.role)?SEL:SEL.replace('reviewer_name,',''))+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'')+(HASP?',client_pickup,daily_no,daily_on':'')+(HASF?',cut_no,cut_on':'')+(HASD?',customer_code,order_kind,ext_warehouse':'')+(HASN?',fail_reason,failed_at,failed_by_name':'')+(HASS?',shortages':'')+(HASQ?',rest,rest_at':'')+(HAST?',delivery_returns':'')+(HASI?',is_inquiry,inquiry_ok_at':'');
 // قائمة خط السير: الموظفون المفعّلون بدور «مندوب تسليم» (ملف delivery-drivers.sql)؛ قبل تشغيله تبقى القائمة القديمة، ولو القائمة فارغة تبقى الكتابة اليدوية
 let HASV=true,HASU=true;
 async function loadDrv(){
@@ -1218,7 +1276,31 @@ async function loadDrv(){
  const {data,error}=await db.from('couriers').select('id,name,phone').eq('active',true).order('name');
  if(error){if(['PGRST205','42P01'].includes(error.code))HASV=false;return}
  DRV=data||[]}
-document.addEventListener('change',e=>{const m=/^dn(\d+)$/.exec(e.target.id||'');if(!m||e.target.tagName!='SELECT')return;
+/* ===== تحميل الأوردر على أكثر من مندوب =====
+   الأسماء والأرقام تُحفظ بنفس الترتيب في driver_name و driver_phone وبينها «، »، فلا يلزم عمود جديد في قاعدة البيانات */
+const DSEP='، ';
+const DL=o=>{const n=String(o.driver_name||'').split(DSEP),p=String(o.driver_phone||'').split(DSEP);
+ return n.length>1&&n.length==p.length?n.map((x,i)=>({name:x,phone:p[i]})):[{name:o.driver_name||'',phone:o.driver_phone||''}]};
+const dTxt=o=>DL(o).map(d=>d.name+(d.phone?' ('+d.phone+')':'')).join(' • ');
+// خانتا مندوب واحد: k رقم الأوردر للمندوب الأول، و«رقم الأوردر_n» لكل مندوب إضافي
+const drvIn=k=>(DRV.length?`<select id="dn${k}" aria-label="مندوب التسليم"><option value="">اختر المندوب</option>${DRV.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select>`:`<input id="dn${k}" placeholder="اسم مندوب التسليم">`)+`<input id="dp${k}" type="tel" inputmode="tel" dir="ltr" placeholder="رقم المندوب"${DRV.length?' readonly':''}>`;
+let MDN=0;
+function mdAdd(id){const r=document.createElement('div');r.className='mdr';r.dataset.k=id+'_'+(++MDN);
+ r.innerHTML=drvIn(r.dataset.k)+'<button type="button" class="sec" data-a="mdel" data-id="'+id+'" aria-label="حذف المندوب">✕</button>';
+ $('#mdx'+id).insertBefore(r,$('#mdx'+id).lastElementChild)}
+function mdSet(id,on){const x=$('#mdx'+id);x.querySelectorAll('.mdr').forEach(r=>r.remove());$('#md'+id).checked=on;x.hidden=!on;x.parentNode.classList.toggle('many',on);if(on)mdAdd(id)}
+document.addEventListener('change',e=>{const m=/^md(\d+)$/.exec(e.target.id||'');if(m)mdSet(m[1],e.target.checked)});
+// يقرأ المندوبين المختارين، ويرجع null بعد إظهار رسالة لو فيه خانة ناقصة أو مندوب مكرر
+function drvRead(id){const L=[],many=$('#md'+id).checked,ks=[String(id),...(many?[...document.querySelectorAll('#mdx'+id+' .mdr')].map(r=>r.dataset.k):[])];
+ for(const k of ks){const s=$('#dn'+k),sl=s.tagName=='SELECT',ph=$('#dp'+k);
+  let n=sl?(s.value?s.selectedOptions[0].textContent.trim():''):s.value.trim(),t=ph.value.trim();
+  if(many){n=n.replace(/\s*،\s*/g,' ').trim();t=t.replace(/\s*،\s*/g,' ').trim()}
+  if(!n||!t){say(many?(sl&&!n?'اختر كل المندوبين أو احذف الخانة الفارغة':'اكتب اسم ورقم كل مندوب أو احذف الخانة الفارغة'):sl?'اختر المندوب واليوم والتاريخ':'اكتب اسم المندوب ورقمه واختر اليوم والتاريخ');(n?ph:s).focus();return null}
+  const key=sl?s.value:nz(n)+'|'+nz(t);
+  if(L.some(d=>d.key==key)){say('المندوب «'+n+'» مختار أكثر من مرة');s.focus();return null}
+  L.push({key,n,t})}
+ return{driver_name:L.map(d=>d.n).join(DSEP),driver_phone:L.map(d=>d.t).join(DSEP)}}
+document.addEventListener('change',e=>{const m=/^dn(\d+(?:_\d+)?)$/.exec(e.target.id||'');if(!m||e.target.tagName!='SELECT')return;
  const d=DRV.find(x=>x.id==e.target.value);const p=$('#dp'+m[1]);p.value=d&&d.phone||'';p.readOnly=!d||!!d.phone});
 async function load(auto){
  const t0=dayStart(0).toISOString();
@@ -1255,7 +1337,7 @@ async function load(auto){
  else if(qe&&!auto)say('تعذر تحميل الأوردرات المعدلة من الأيام السابقة: '+qe.error.message);
  const have=new Set(data.map(o=>o.id)),full=[...data,...((qx&&qx.data)||[]).filter(o=>!have.has(o.id))];
  full.forEach(o=>have.add(o.id));if(EDO.k===ek)full.push(...EDO.l.filter(o=>!have.has(o.id)));
- const busy=auto&&(cur!=null||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))||[...document.querySelectorAll('#panel input,#panel select,#panel textarea')].some(i=>i.value&&!(/^dt\d+$/.test(i.id)&&i.value===i.defaultValue)));
+ const busy=auto&&(cur!=null||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#panel'))||[...document.querySelectorAll('#panel input,#panel select,#panel textarea')].some(i=>(i.type=='checkbox'?i.checked:i.value)&&!(/^dt\d+$/.test(i.id)&&i.value===i.defaultValue)));
  if(busy){LATEST=withArc(full);return}
  LATEST=null;ORD=withArc(full);paint();
  if(ARC_DAY)loadDay(ARC_DAY,true)}
@@ -1263,7 +1345,7 @@ async function load(auto){
 let ARC_DAY=null,ARC={},TAB='today',DRO=false,REJ=null,REJTXT='',CAN=null,NDL=null,NDB=false;
 function dayStart(k){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(k||0));return d}
 const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const dayName=d=>d.toLocaleDateString('ar-EG',{weekday:'long'});
+const dayName=d=>d.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long'});
 // وقت ظهور الأوردر في القائمة: آخر تعديل أو إلغاء، وإلا فوقت إنشائه. النقص يرفع الأوردر لأعلى عند المندوب والمخزن فقط، لا عند المحاسب
 const topAt=o=>Math.max(...[o.created_at,o.cancelled_at,FL(o)?o.failed_at:null,(RT(o)||{}).at,...(['rep','wh'].includes(R)||(R=='fac'&&shC(o))?[(SHL(o).slice(-1)[0]||{}).at,(SHL(o).slice(-1)[0]||{}).ok_at]:[]),...(['rep','wh','fac'].includes(R)?[o.rest_at]:[]),(ED(o).slice(-1)[0]||{}).at].map(x=>x&&+new Date(x)||0));
 const isToday=o=>topAt(o)>=+dayStart(0);
@@ -1337,7 +1419,7 @@ async function submitO(){const pl=payload(),w=isD()?DW():findWh($('#lp').value);
  blank();NEWO=false;TAB='today';paint();window.scrollTo(0,0);kick();await load();say(iq?'تم إرسال أمر الاستفسار #'+data+' إلى الديون للعرض على الإدارة ✓':'تم إرسال الأوردر #'+data+' للمراجعة المالية ✓')}
 async function act(id,a,reason){let p={};const iq=a=='approve'&&IQ(ORD.find(x=>x.id==id)||{});
  if(a=='reject')p={reason};
- if(a=='dispatch'){const s=$('#dn'+id),n=s.tagName=='SELECT'?(s.value?s.selectedOptions[0].textContent.trim():''):s.value.trim(),ph=$('#dp'+id).value.trim(),e=dayFmt($('#dt'+id).value);if(!n||!ph||!e){say(s.tagName=='SELECT'?'اختر المندوب واليوم والتاريخ':'اكتب اسم المندوب ورقمه واختر اليوم والتاريخ');return}p={driver_name:n,driver_phone:ph,eta:e}}
+ if(a=='dispatch'){const d=drvRead(id);if(!d)return;const e=dayFmt($('#dt'+id).value);if(!e){say('اختر اليوم والتاريخ');return}p={...d,eta:e}}
  say('جارٍ التنفيذ…');
  if(a=='approve'&&HASE){const seen=ED(ORD.find(x=>x.id==id)||{}).length,q=await db.from('orders').select('edits').eq('id',id).single();
   if(q.error){say('تعذر التنفيذ: '+q.error.message);return}
@@ -1439,9 +1521,9 @@ function cMsg(o){
  if(q=='wait'||(q=='cut'&&!cut))I=[...I,...rL(o).items.filter(x=>!I.some(y=>nz(y.name)==nz(x.name)))];
  const n='الأوردر الخاص بك رقم '+(o.daily_no?o.daily_no+(o.daily_on&&o.status!='out'?' بتاريخ '+fmt(o.daily_on):''):o.id),t=etaTxt(o.eta);
  let m=cut?'تم قص '+n+(I.length||(s=='old'&&!['cut','done'].includes(q))?'':' بالكامل')
-  :o.status=='ready'?n+' جاهز للشحن':'استعد لاستلام '+n+(t?' '+t:'')+' مع المندوب '+o.driver_name;
+  :o.status=='ready'?n+' جاهز للشحن':'استعد لاستلام '+n+(t?' '+t:'')+(DL(o).length>1?' مع المندوبين: '+DL(o).map(d=>d.name).join(DSEP):' مع المندوب '+o.driver_name);
  m+=I.length?(cut&&!fc?'، وتنقصه الكميات التالية:':'، ما عدا الكميات الناقصة التالية:')+'\n'+I.map(x=>'- '+x.name+': '+q3(x.missing)+(x.unit?' '+x.unit:'')).join('\n')+(q=='wait'?'\nوجارٍ استكمال الباقي.':q=='cut'&&!cut?'\nوتم قص الباقي وجارٍ تجهيزه للشحن.':''):'.';
- if(o.status=='out'&&o.driver_phone)m+='\nرقم المندوب: '+o.driver_phone;
+ if(o.status=='out'&&o.driver_phone)m+=DL(o).length>1?'\nأرقام المندوبين:\n'+DL(o).map(d=>'- '+d.name+': '+d.phone).join('\n'):'\nرقم المندوب: '+o.driver_phone;
  return 'عميلنا العزيز،\n'+m+'\n\nطيبة جروب'}
 async function copyMsg(id){const o=(LATEST||ORD).find(x=>x.id==id),m=o&&cMsg(o);
  if(!m){say('تغيرت حالة الأوردر، اضغط «تحديث» ثم حاول مرة أخرى');return}
@@ -1472,7 +1554,7 @@ function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-i
  if(R=='wh'&&RS(o)=='cut'&&['ready','out','delivered'].includes(o.status))h+=b('restship','تم شحن الباقي');
  if(R=='wh'&&o.status=='approved')h+=(o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>':b('ready',PK(o)?'تم التحميل بسيارة العميل':'جاهز للشحن');
  if(R=='route'&&o.status=='approved')h+='<span class="bd">قيد التجهيز</span>';
- if(R=='route'&&o.status=='ready'&&!inSheet){const tm=dayKey(dayStart(-1));h+=(DRV.length?`<select id="dn${o.id}" aria-label="مندوب التسليم"><option value="">اختر المندوب</option>${DRV.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select>`:`<input id="dn${o.id}" placeholder="اسم مندوب التسليم">`)+`<input id="dp${o.id}" type="tel" inputmode="tel" dir="ltr" placeholder="رقم المندوب"${DRV.length?' readonly':''}><input id="dt${o.id}" type="date" value="${tm}"><span class="bd" id="dtv${o.id}">${dayFmt(tm)}</span>`+b('dispatch','إرسال للتسليم')}
+ if(R=='route'&&o.status=='ready'&&!inSheet){const tm=dayKey(dayStart(-1));h+=`<div class="mdb"><div class="mdr">${drvIn(o.id)}</div><div class="mdx" id="mdx${o.id}" hidden><button type="button" class="sec" data-a="madd" data-id="${o.id}">+ إضافة مندوب آخر</button></div><label class="mdl"><input type="checkbox" id="md${o.id}">تحميل الأوردر على أكثر من مندوب</label><div class="mdf"><span class="dw"><input id="dt${o.id}" type="date" aria-label="يوم التسليم" value="${tm}"><span class="dv" id="dtw${o.id}">${fmt(tm)}</span></span><span class="bd" id="dtv${o.id}">${dayFmt(tm)}</span>${b('dispatch','إرسال للتسليم')}</div></div>`}
  if((R=='drv'||R=='route')&&o.status=='out'){
   if((R=='route'||HASN)&&NDL==o.id)h+='<div class="rjbox"><textarea class="rjt" data-id="'+o.id+'" rows="3" placeholder="اكتب سبب عدم التسليم (مطلوب)">'+esc(REJTXT)+'</textarea>'+b('failgo','تأكيد عدم التسليم','rj')+b('failback','تراجع','sec')+'</div>';
   else h+=b('deliver','تم التسليم')+(R=='route'||HASN?b('fail','لم يتم التسليم','rj'):'')}
@@ -1488,13 +1570,23 @@ function lateInfo(o){
  if(o.status=='ready')return ms>D?{who:'خط السير',ms}:null;
  return null}
 function durTxt(ms){const m=Math.floor(ms/6e4);if(m<60)return m+' دقيقة';const h=Math.floor(m/60);if(h<48)return h+(h==1?' ساعة':h==2?' ساعتين':h<11?' ساعات':' ساعة');const d=Math.floor(h/24);return d==2?'يومين':d+' أيام'}
+// اسم المحاسب الذي وافق أو رفض: يظهر للمحاسب والمندوب فقط، وغيرهما يرى سبب الرفض بدون الاسم
 function reviewHTML(o){
+ if(!['rep','acc'].includes(R))return o.status=='rejected'&&o.reject_reason?'<small class="rvr">سبب الرفض: '+esc(o.reject_reason)+'</small>':'';
  if(!o.reviewer_name||o.status=='review')return '';
  const rej=o.status=='rejected';
  return '<small class="rv">'+(rej?'✖ رفض: ':'✔ وافق: ')+esc(o.reviewer_name)+'</small>'+(rej&&o.reject_reason?'<small class="rvr">سبب الرفض: '+esc(o.reject_reason)+'</small>':'')}
-function card(o){const s=CX(o)?['ملغي','x']:HOLD(o)&&o.status=='review'?['مراجعة بعد التعديل','w']:stOf(o),fl=DS(o)?['review','approved']:PK(o)?['review','approved','delivered']:FLOW,i=fl.indexOf(o.status);
+/* ===== مراحل الأوردر على الكارت ===== */
+const SI={review:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>',cut:'<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/>',wh:'<path d="M3 9l9-5 9 5v11H3zM8 20v-7h8v7"/>',route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 000-6H9a3 3 0 010-6h7"/>',out:'<path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',done:'<path d="M5 12.5l5 5L20 6.5"/>',ok:'<path d="M5 12.5l5 5L20 6.5"/>',no:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const sIc=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SI[k]+'</svg>';
+// القص يظهر فقط لو الأوردر يحتاجه، وسيارة العميل تنتهي عند المخزن، والبيع المباشر ينتهي عند موافقة الديون
+function stepsHTML(o){
+ const L=[['review',IQ(o)&&o.status=='review'?'العرض على الإدارة':'مراجعة الديون'],...(DS(o)?[['done','تمت الموافقة']]:[...(o.needs_cut?[['cut','القص']]:[]),['wh','المخزن'],...(PK(o)?[['done','تم التحميل']]:[['route','خط السير'],['out','في الطريق'],['done','تم التسليم']])])];
+ const k={review:'review',rejected:'review',approved:DS(o)?'end':o.needs_cut&&!o.cut_done?'cut':'wh',ready:PK(o)?'done':'route',out:'out',delivered:'end'}[o.status],c=k=='end'?L.length:L.findIndex(x=>x[0]==k),bad=CX(o)||o.status=='rejected'||FL(o);
+ return '<ol class="stp" aria-label="مراحل الأوردر">'+L.map(([n,t],i)=>'<li class="'+(i<c?'dn':i==c?'cu'+(bad?' bad':''):'')+'"'+(i==c?' aria-current="step"':'')+'><i>'+sIc(i<c?'ok':i==c&&bad?'no':n)+'</i><b>'+t+'</b></li>').join('')+'</ol>'}
+function card(o){const s=CX(o)?['ملغي','x']:HOLD(o)&&o.status=='review'?['مراجعة بعد التعديل','w']:stOf(o);
  const L=lateInfo(o);
- return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}${NO(o)?'رقم '+NO(o):'#'+o.id} — ${esc(o.customer_name)}</b><span>${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">بيع مباشر</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&ED(o).length?(ED(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div>${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}${NO(o)?'<small>ترتيب يوم '+fmt(NOD(o))+' • الرقم العام #'+o.id+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>مندوب التسليم: '+esc(o.driver_name)+(o.driver_phone?' ('+esc(o.driver_phone)+')':'')+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}<div class="stp">${fl.map((_,k)=>'<i class="'+(k<=Math.max(i,0)?'on':'')+'"></i>').join('')}</div><div class="acts">${acts(o,false)}</div></div>`}
+ return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}${NO(o)?'رقم '+NO(o):'#'+o.id} — ${esc(o.customer_name)}</b><span>${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">بيع مباشر</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&ED(o).length?(ED(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div><div class="ob"><div class="oi">${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}${NO(o)?'<small>ترتيب يوم '+fmt(NOD(o))+' • الرقم العام #'+o.id+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>'+(DL(o).length>1?'مندوبو التسليم: ':'مندوب التسليم: ')+esc(dTxt(o))+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}</div>${stepsHTML(o)}<div class="acts">${acts(o,false)}</div></div></div>`}
 function paint(){
  const adm=ME.role=='admin';
  $('#who').textContent=(ME.full_name||'')+' — '+(adm?'أدمن':RN[R]);
@@ -1517,6 +1609,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  if(b.dataset.r){closeO();NEWO=false;TAB='today';DRO=false;R=b.dataset.r;paint();return}
  const a=b.dataset.a,id=+b.dataset.id;
  if(a=='submit')return submitO();
+ if(a=='madd')return mdAdd(id);
+ if(a=='mdel'){b.closest('.mdr').remove();if(!$('#mdx'+id+' .mdr'))mdSet(id,false);return}
  if(a=='dro'||a=='drx'){DRO=a=='dro'&&!DRO;paint();const f=$(DRO?'#drw [aria-current=true]':'.allb');if(f)f.focus({preventScroll:true});return}
  if(a=='tab'){TAB=b.dataset.tab;REJ=CAN=NDL=EDW=null;REJTXT='';if(innerWidth<1100)DRO=false;paint();window.scrollTo(0,0);return}
  if(a=='new'||a=='newback'){NEWO=a=='new';paint();window.scrollTo(0,0);return}
@@ -1591,7 +1685,7 @@ function repMsg(o,old){
  const s=old.split('|')[0],n='أوردر '+NB(o)+' — '+o.customer_name;
  if(o.status==s)return 'تم قص '+n;
  return ({approved:(o.inquiry_ok_at&&s!='approved'&&!ED(o).some(e=>new Date(e.at)>new Date(o.inquiry_ok_at))?'وافقت الإدارة على الاستفسار وتحول إلى أمر تشغيل: ':'تمت الموافقة على ')+n+(o.reviewer_name?' (بواسطة '+o.reviewer_name+')':''),rejected:'تم رفض '+n+(o.reject_reason?' — السبب: '+o.reject_reason:'، راجعه مع الحسابات'),ready:n+' جاهز للشحن'+(shS(o)=='sent'?' ناقصاً بموافقتك':''),
-  out:'خرج '+n+' للتسليم'+(o.driver_name?' — المندوب: '+o.driver_name+(o.driver_phone?' ('+o.driver_phone+')':'')+(o.eta?' — '+o.eta:''):''),
+  out:'خرج '+n+' للتسليم'+(o.driver_name?(DL(o).length>1?' — المندوبون: ':' — المندوب: ')+dTxt(o)+(o.eta?' — '+o.eta:''):''),
   delivered:PK(o)?'تم تحميل '+n+' بسيارة العميل':RT(o)?dlMsg(o):'تم تسليم '+n})[o.status]||('تحديث على '+n);
 }
 function checkAlerts(data){

@@ -65,8 +65,16 @@ try{
 }
 const ROLES={admin:'أدمن',rep:'مندوب مبيعات',accountant:'محاسب',warehouse:'مخزن',route:'خط السير',factory:'مصنع',driver:'مندوب تسليم'};
 const ST={review:'مراجعة مالية',rejected:'مرفوض',approved:'تمت الموافقة',ready:'جاهز للشحن',out:'خرج للتسليم',delivered:'تم التسليم'};
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
-const say=t=>{$('#m').textContent=t};
+// الأرقام إنجليزية دائماً. escR بدون تحويل: لبيانات الدخول ولاسم المخزن المُرسل كما هو محفوظ
+const AD=s=>String(s??'').replace(/[٠-٩۰-۹]/g,d=>d.charCodeAt(0)&15).replace(/(\d)٫(?=\d)/g,'$1.').replace(/(\d)٬(?=\d)/g,'$1,');
+// كل ما يُكتب يتحول إلى أرقام إنجليزية فوراً مع بقاء المؤشر مكانه. كلمة المرور لا تُمس
+const enIn=i=>{if(!i||!i.matches||!i.matches('input:not([type=password]):not([type=checkbox]):not([type=date]):not([type=file]),textarea'))return false;
+ const v=i.value,f=AD(v);if(f===v)return false;let a=null,b;try{a=i.selectionStart;b=i.selectionEnd}catch(x){}
+ i.value=f;if(a!=null)try{i.setSelectionRange(a,b)}catch(x){}return true};
+['input','change'].forEach(n=>window.addEventListener(n,e=>{if(!e.isComposing)enIn(e.target)},true));
+window.addEventListener('compositionend',e=>{const i=e.target;setTimeout(()=>{if(enIn(i))i.dispatchEvent(new Event('input',{bubbles:true}))})},true);
+const esc=s=>escR(AD(s)),escR=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const say=t=>{$('#m').textContent=AD(t)};
 let WH=[];
 $('#cfsave').onclick=()=>{localStorage.setItem('amr_cfg',JSON.stringify({url:$('#cfu').value.trim(),key:$('#cfk').value.trim()}));location.reload()};
 $('#go').onclick=async()=>{
@@ -104,7 +112,7 @@ $('#wl').addEventListener('change',async e=>{
 $('#wl').addEventListener('click',async e=>{
   const id=e.target.dataset.del;if(!id)return;
   const w=WH.find(x=>x.id===id);
-  if(!confirm('حذف «'+w.name+'» نهائياً؟')) return;
+  if(!confirm('حذف «'+AD(w.name)+'» نهائياً؟')) return;
   const {error}=await db.from('warehouses').delete().eq('id',id);
   if(error&&error.code==='23503'){await db.from('warehouses').update({active:false}).eq('id',id);say('المخزن عليه أوردرات، فتم تعطيله بدلاً من حذفه.')}
   else say(error?'تعذر الحذف':'تم الحذف ✓');
@@ -117,7 +125,7 @@ $('#aw').onclick=async()=>{
   $('#nw').value='';$('#na').value='';say('تمت إضافة المخزن ✓');loadWh();loadUsers();
 };
 /* ===== إضافة موظف ===== */
-const cPhone=v=>{const s=String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g,'');return /^\+?\d{7,15}$/.test(s)?s:''};
+const cPhone=v=>{const s=AD(v).replace(/[^\d+]/g,'');return /^\+?\d{7,15}$/.test(s)?s:''};
 const needWh=r=>['warehouse','factory','route','driver'].includes(r);
 // مخزن مندوب التسليم يحدد من يراه من مسؤولي خط السير. يُثبَّت هنا بعد إنشاء الحساب إن لم تحفظه دالة الإنشاء. يرجع أسماء من لم يُحفظ مخزنهم
 const p10=v=>cPhone(v).replace(/\D/g,'').slice(-10);
@@ -127,7 +135,7 @@ async function setDrvWh(L){
   if(error)return L.map(u=>u.full_name);
   const bad=[];
   for(const u of L){
-    const w=WH.find(x=>x.name.trim()===u.warehouse.trim()),m=data.filter(x=>p10(x.phone)===p10(u.phone)&&String(x.full_name||'').trim()===u.full_name);
+    const w=sameWh(u.warehouse),m=data.filter(x=>p10(x.phone)===p10(u.phone)&&AD(x.full_name).trim()===AD(u.full_name));
     if(!w||m.length!==1){bad.push(u.full_name);continue}
     if(m[0].warehouse_id===w.id)continue;
     const q=await db.from('profiles').update({warehouse_id:w.id}).eq('id',m[0].id).select('id');
@@ -155,7 +163,7 @@ $('#ua').onclick=async()=>{
   const x=!r.error&&r.data&&r.data.results&&r.data.results[0];
   if(!x){say(await fnErr(r));return}
   if(x.status!=='ok'){say('تعذرت الإضافة: '+(x.error||''));return}
-  $('#ures').innerHTML=`<div class="row"><span>بيانات دخول ${esc(full_name)}:</span><b dir="ltr">${esc(x.email)}</b><span>كلمة المرور:</span><b dir="ltr">${esc(x.password)}</b><small>احتفظ بها الآن، كلمة المرور لا تظهر مرة أخرى.</small></div>`;
+  $('#ures').innerHTML=`<div class="row"><span>بيانات دخول ${esc(full_name)}:</span><b dir="ltr">${escR(x.email)}</b><span>كلمة المرور:</span><b dir="ltr">${escR(x.password)}</b><small>احتفظ بها الآن، كلمة المرور لا تظهر مرة أخرى.</small></div>`;
   $('#un').value='';$('#up').value='';$('#ur').value='';$('#uw').value='';$('#uw').hidden=true;
   const wb=await setDrvWh([{full_name,phone,role,warehouse}]);await loadUsers();say('تمت إضافة الموظف ✓'+whWarn(wb));
 };
@@ -163,7 +171,7 @@ async function loadUsers(){
   const {data,error}=await db.from('profiles').select('*').order('created_at');
   if(error){say('تعذر تحميل المستخدمين');return}
   const wo=id=>'<option value="">—</option>'+WH.filter(w=>w.active||w.id===id).map(w=>`<option value="${w.id}" ${w.id===id?'selected':''}>${esc(w.name)}</option>`).join('');
-  const uw=$('#uw').value;$('#uw').innerHTML='<option value="">اختر المخزن</option>'+WH.filter(w=>w.active).map(w=>`<option value="${esc(w.name)}">${esc(w.name)}</option>`).join('');$('#uw').value=uw;
+  const uw=$('#uw').value;$('#uw').innerHTML='<option value="">اختر المخزن</option>'+WH.filter(w=>w.active).map(w=>`<option value="${escR(w.name)}">${esc(w.name)}</option>`).join('');$('#uw').value=uw;
   $('#ul').innerHTML=data.map(u=>`<div class="row ${u.active?'':'off'}" data-u="${u.id}"><input type="text" value="${esc(u.full_name)}" data-f="full_name"><input type="text" value="${esc(u.phone)}" placeholder="الهاتف" dir="ltr" data-f="phone"><select data-f="role">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===u.role?'selected':''}>${v}</option>`).join('')}</select><select data-f="warehouse_id">${wo(u.warehouse_id)}</select><label><input type="checkbox" data-f="active" ${u.active?'checked':''}> مفعّل</label><button data-save="${u.id}">حفظ</button></div>`).join('');
 }
 $('#ul').addEventListener('click',async e=>{
@@ -197,12 +205,13 @@ function toUsers(rows){
   const nm=s=>String(s??'').trim().toLowerCase(),idx={};
   rows[0].forEach((h,i)=>{for(const k in IMP_COLS)if(IMP_COLS[k].map(nm).includes(nm(h)))idx[k]=i});
   return rows.slice(1).map((r,n)=>{
-    const g=k=>idx[k]==null?'':String(r[idx[k]]??'').trim(),rr=g('role');
+    const g=k=>{const v=idx[k]==null?'':String(r[idx[k]]??'').trim();return k==='password'?v:AD(v)},rr=g('role');
     let ph=g('phone').replace(/[^\d+]/g,'');if(/^1\d{9}$/.test(ph))ph='0'+ph;
     return {_n:n+2,full_name:g('name'),phone:ph,role:ROLE_MAP[rr]||ROLE_MAP[rr.toLowerCase()]||'',_role:rr,email:g('email'),password:g('password'),warehouse:g('wh')};
   });
 }
-const rowErr=u=>!u.full_name?'الاسم مفقود':!u.role?'الدور غير معروف «'+u._role+'»':(needWh(u.role)&&!WH.some(w=>w.name.trim()===u.warehouse))?'المخزن غير موجود «'+u.warehouse+'»':u.role==='driver'&&!cPhone(u.phone)?'رقم هاتف مندوب التسليم مفقود أو غير صحيح':!(u.email||u.phone)?'لا بريد ولا هاتف':'';
+const sameWh=n=>WH.find(w=>w.name.trim()===n.trim())||WH.find(w=>AD(w.name).trim()===AD(n).trim());
+const rowErr=u=>!u.full_name?'الاسم مفقود':!u.role?'الدور غير معروف «'+u._role+'»':(needWh(u.role)&&!sameWh(u.warehouse))?'المخزن غير موجود «'+u.warehouse+'»':u.role==='driver'&&!cPhone(u.phone)?'رقم هاتف مندوب التسليم مفقود أو غير صحيح':!(u.email||u.phone)?'لا بريد ولا هاتف':'';
 function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 const csvLine=a=>a.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',');
 $('#tpl').onclick=e=>{e.preventDefault();dl('نموذج-المستخدمين.csv',[['الاسم','الهاتف','الدور','البريد','كلمة المرور','المخزن'],['أحمد علي','01012345678','مندوب مبيعات','','',''],['سيد محمد','01022223333','مندوب تسليم','','','اسم المخزن'],['محمود حسن','01033334444','مخزن','','','اسم المخزن']].map(csvLine).join('\r\n'))};
@@ -233,7 +242,7 @@ $('#imgo').onclick=async()=>{
   $('#imgo').disabled=true;const res=[];
   for(let i=0;i<ok.length;i+=25){
     const part=ok.slice(i,i+25);say('جارٍ الإنشاء… '+Math.min(i+25,ok.length)+' من '+ok.length);
-    let r;try{r=await db.functions.invoke('import-users',{body:{users:part.map(u=>({_n:u._n,full_name:u.full_name,phone:u.phone,role:u.role,email:u.email,password:u.password,warehouse:u.warehouse}))}})}catch(e){r={error:e}}
+    let r;try{r=await db.functions.invoke('import-users',{body:{users:part.map(u=>({_n:u._n,full_name:u.full_name,phone:u.phone,role:u.role,email:u.email,password:u.password,warehouse:(sameWh(u.warehouse)||{name:u.warehouse}).name}))}})}catch(e){r={error:e}}
     if(r.error||!r.data||!r.data.results){
       const er=await fnErr(r);
       res.push(...part.map(u=>({row:u._n,email:u.email,status:'error',error:er})));continue}
@@ -254,7 +263,7 @@ const OPAGE=50;
 $('#os').innerHTML='<option value="">كل الحالات</option>'+Object.entries({...ST,cancelled:'ملغي'}).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 async function loadOrders(more){
   const seq=++OSEQ;
-  if(!more){OQ={q:$('#oq').value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)),s:$('#os').value};OSEL.clear();OL=[];drawOrders(false)}
+  if(!more){OQ={q:AD($('#oq').value).trim(),s:$('#os').value};OSEL.clear();OL=[];drawOrders(false)}
   let q=db.from('orders').select('id,customer_name,status,created_at,cancelled_at').order('id',{ascending:false}).limit(OPAGE);
   if(more&&OL.length)q=q.lt('id',OL[OL.length-1].id);
   const n=OQ.q.replace(/^#/,'');
@@ -266,7 +275,7 @@ async function loadOrders(more){
   OL=OL.concat(data);drawOrders(data.length===OPAGE);
 }
 function drawOrders(more){
-  $('#ol').innerHTML=OL.map(o=>`<div class="row"><label><input type="checkbox" data-o="${o.id}" ${OSEL.has(o.id)?'checked':''}> <b>#${o.id}</b> — ${esc(o.customer_name)}</label><span>${o.cancelled_at?'ملغي':ST[o.status]||esc(o.status)}</span><small>${new Date(o.created_at).toLocaleDateString('ar-EG')}</small></div>`).join('')||'<p>لا توجد أوردرات.</p>';
+  $('#ol').innerHTML=OL.map(o=>`<div class="row"><label><input type="checkbox" data-o="${o.id}" ${OSEL.has(o.id)?'checked':''}> <b>#${o.id}</b> — ${esc(o.customer_name)}</label><span>${o.cancelled_at?'ملغي':ST[o.status]||esc(o.status)}</span><small>${new Date(o.created_at).toLocaleDateString('ar-EG-u-nu-latn')}</small></div>`).join('')||'<p>لا توجد أوردرات.</p>';
   $('#om').hidden=!more;selOrders();
 }
 function selOrders(){
@@ -279,7 +288,7 @@ $('#ol').addEventListener('change',e=>{const id=+e.target.dataset.o;if(!id)retur
 $('#oa').onchange=e=>{OSEL=new Set(e.target.checked?OL.map(o=>o.id):[]);document.querySelectorAll('[data-o]').forEach(c=>c.checked=e.target.checked);selOrders()};
 $('#od').onclick=async()=>{
   const L=OL.filter(o=>OSEL.has(o.id));if(!L.length)return;
-  if(!confirm('مسح '+(L.length===1?'هذا الأوردر':L.length+' أوردر')+' نهائياً؟ لا يمكن التراجع.\n\n'+L.slice(0,8).map(o=>'#'+o.id+' — '+o.customer_name).join('\n')+(L.length>8?'\n… و'+(L.length-8)+' غيرها':'')))return;
+  if(!confirm('مسح '+(L.length===1?'هذا الأوردر':L.length+' أوردر')+' نهائياً؟ لا يمكن التراجع.\n\n'+L.slice(0,8).map(o=>'#'+o.id+' — '+AD(o.customer_name)).join('\n')+(L.length>8?'\n… و'+(L.length-8)+' غيرها':'')))return;
   $('#od').disabled=true;say('جارٍ المسح…');
   const {data,error}=await db.rpc('admin_delete_orders',{p_ids:L.map(o=>o.id)});
   if(error){say(error.code==='PGRST202'?'شغّل ملف admin-delete-orders.sql في Supabase أولاً':'تعذر المسح: '+error.message);selOrders();return}
