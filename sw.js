@@ -1,4 +1,4 @@
-const C = "tiba-v70",
+const C = "tiba-v73",
   A = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(
