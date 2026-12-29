@@ -63,7 +63,7 @@ try{
   $('#m').textContent=e.message==='cfg'?'أدخل رابط المشروع والمفتاح العام في المربع أدناه (مرة واحدة فقط).':'تعذر تحميل مكتبة Supabase. تأكد من اتصال الإنترنت.';
   if(e.message==='cfg')$('#cfgbox').hidden=false;
 }
-const ROLES={admin:'أدمن',rep:'مندوب مبيعات',accountant:'محاسب',warehouse:'مخزن',route:'خط السير',factory:'مصنع',driver:'مندوب تسليم'};
+const ROLES={admin:'أدمن',rep:'مندوب مبيعات',accountant:'محاسب',warehouse:'مخزن',route:'خط السير',factory:'مصنع',driver:'مندوب تسليم',ops:'مسئول العمليات'};
 const ST={review:'مراجعة مالية',rejected:'مرفوض',approved:'تمت الموافقة',ready:'جاهز للشحن',out:'خرج للتسليم',delivered:'تم التسليم'};
 // الأرقام إنجليزية دائماً. escR بدون تحويل: لبيانات الدخول ولاسم المخزن المُرسل كما هو محفوظ
 const AD=s=>String(s??'').replace(/[٠-٩۰-۹]/g,d=>d.charCodeAt(0)&15).replace(/(\d)٫(?=\d)/g,'$1.').replace(/(\d)٬(?=\d)/g,'$1,');
@@ -126,7 +126,7 @@ $('#aw').onclick=async()=>{
 };
 /* ===== إضافة موظف ===== */
 const cPhone=v=>{const s=AD(v).replace(/[^\d+]/g,'');return /^\+?\d{7,15}$/.test(s)?s:''};
-const needWh=r=>['warehouse','factory','route','driver'].includes(r);
+const needWh=r=>['warehouse','factory','route','driver','ops'].includes(r);
 // مخزن مندوب التسليم يحدد من يراه من مسؤولي خط السير. يُثبَّت هنا بعد إنشاء الحساب إن لم تحفظه دالة الإنشاء. يرجع أسماء من لم يُحفظ مخزنهم
 const p10=v=>cPhone(v).replace(/\D/g,'').slice(-10);
 async function setDrvWh(L){
@@ -149,7 +149,7 @@ async function fnErr(r){
   try{if(r.error&&r.error.context&&r.error.context.json){const j=await r.error.context.json();det=' ['+(r.error.context.status||'')+'] '+(j.error||j.message||j.msg||JSON.stringify(j))}}catch(e){}
   return 'تعذر استدعاء الدالة: '+((r.error&&r.error.message)||(r.data&&r.data.error)||'')+det;
 }
-$('#ur').innerHTML='<option value="">اختر الدور</option>'+Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+$('#ur').innerHTML='<option value="">اختر الدور</option>'+Object.entries(ROLES).filter(([k])=>k!=='ops').map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
 $('#ur').onchange=()=>{$('#uw').hidden=!needWh($('#ur').value)};
 $('#ua').onclick=async()=>{
   const full_name=$('#un').value.trim(),phone=cPhone($('#up').value),role=$('#ur').value,warehouse=needWh(role)?$('#uw').value:'';
