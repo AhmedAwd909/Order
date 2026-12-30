@@ -411,6 +411,22 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #sup .spp{background:#ffee00}#sup .spp input{font-weight:700;text-align:center}
 #sup .spg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 30px;margin-top:auto;padding-top:10px;font-size:17px;text-align:center;font-weight:700}
 #sup .spg input,#sup .spg i{display:block;width:100%;height:32px;border:0;border-bottom:2px dotted #6b7280;text-align:center;background:transparent}
+
+/* ===== طقس غدا لمسئول خط السير ===== */
+#wx{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--bar);border:1px solid var(--line,#d5dae0);font-size:14px;line-height:1.7}
+#wx .h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+#wx .h span button{padding:4px 10px;font-size:13px;margin-inline-start:4px}
+#wx .sm{margin:4px 0 2px;font-weight:700}
+#wx .sm.w{color:#b45309}#wx .sm.b{color:#c62828}#wx .sm.g{color:#2e7d32}
+#wx .c{padding:8px 0;border-top:1px solid var(--line,#d5dae0);display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}#wx .cn{flex:0 0 100%}#wx .cf{display:flex;flex-wrap:wrap;gap:6px}@media(min-width:640px){#wx .cn{flex:0 0 160px}}#wx .f.r{background:#dbeafe;color:#1e3a8a}
+#wx .c.ok{opacity:.75}
+#wx .f{display:inline-block;margin:0;padding:2px 9px;border-radius:999px;background:#fff3cd;color:#664d03;font-size:13px}
+#wx .f.b{background:#f8d7da;color:#842029}
+#wx .note{font-size:12px;opacity:.7}
+#wx .pk{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#wx .pk label{display:flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid var(--line,#d5dae0);border-radius:999px;font-size:13px}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #wx .f.r{background:#12306b;color:#bfd7ff}:root:not([data-theme="light"]) #wx .f{background:#4a3b0a;color:#ffe08a}:root:not([data-theme="light"]) #wx .f.b{background:#4a1a1f;color:#f5a3aa}}
+:root[data-theme="dark"] #wx .f.r{background:#12306b;color:#bfd7ff}:root[data-theme="dark"] #wx .f{background:#4a3b0a;color:#ffe08a}:root[data-theme="dark"] #wx .f.b{background:#4a1a1f;color:#f5a3aa}
 </style>
 <style id="thm">
 :root{--bg:#f4f9fb;--fg:#17242c;--bar:#fff;--accent:#0b6e99;--tint:#e3f1f8;--ttx:#0b6e99;--line:#dcebf2;--h1:#0a5674;--h2:#0f7dab;color-scheme:light}
@@ -468,6 +484,31 @@ input,textarea,select{transition:border-color .2s ease,box-shadow .2s ease,backg
 #rdy .shwl{display:flex;align-items:center;gap:8px;margin:10px 0;font-weight:700;cursor:pointer}
 #rdy .shwl input{width:20px;height:20px;flex:none;margin:0}
 #rdy .bx:has(#shw:checked) .shi .w{display:none}
+#rdy #ppd,#rdy #ppr{display:block;width:100%;box-sizing:border-box;margin:6px 0 10px}
+/* لوحة الطقس: منسدلة في الموبايل، وعمود ثابت في أقصى اليمين بالشاشات الكبيرة */
+#wx{max-width:796px;margin:8px auto}
+#wx .h{justify-content:flex-start;flex-wrap:wrap;cursor:pointer;gap:6px}
+#wx .h .ic{display:inline-flex;gap:4px}
+#wx .h .ic button{width:34px;height:34px;padding:0;margin:0;font-size:16px;display:inline-flex;align-items:center;justify-content:center;background:var(--tint);border:0}
+#wx .h .cv{margin-inline-start:auto;font-style:normal;transition:transform .35s ease}
+#wx.open .h .cv{transform:rotate(180deg)}
+#wx [data-wx=tog]{cursor:pointer}
+#wx .wxb{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .35s ease,opacity .35s ease,visibility .35s}
+#wx .wxb>div{overflow:hidden;min-height:0}
+#wx.open .wxb{grid-template-rows:1fr;opacity:1;visibility:visible}
+@media(max-width:820px){#wx{margin:8px 12px}}
+@media(min-width:1180px){
+ #appS:has(>#wx:not([hidden])){padding-right:312px}
+ #appS.dro:has(>#wx:not([hidden])){padding-right:582px}
+ #appS:has(>#wx:not([hidden]))>.top{margin-right:-312px}
+ #wx{position:fixed;right:12px;top:84px;width:288px;max-width:none;margin:0;box-sizing:border-box;max-height:calc(100vh - 100px);overflow:auto;z-index:4}
+ #appS.dro>#wx{right:282px}
+ #wx .wxb{grid-template-rows:1fr;opacity:1;visibility:visible}
+ #wx .h,#wx [data-wx=tog]{cursor:default}
+ #wx .h .cv{display:none}
+ #wx .c{display:block}
+}
+@media(prefers-reduced-motion:reduce){#wx .wxb,#wx .h .cv{transition:none}}
 #htip{position:fixed;z-index:90;background:#111;color:#fff;font-size:13px;padding:4px 10px;border-radius:6px;white-space:nowrap;pointer-events:none}
 </style>
 <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
@@ -1145,7 +1186,12 @@ const CX=o=>!!o.cancelled_at;
 // أمر مرتجع: تحميل بضاعة من العميل، بنفس الخطوات بدون المصنع (ملف return-order.sql)
 const RO=o=>!!o.is_return,isR=()=>$('#okd').value=='return';
 const ROST={ready:['جاهز لخط السير',''],out:['خرج للتحميل',''],delivered:['تم استلام المرتجع','']};
-const ED=o=>Array.isArray(o.edits)?o.edits:[];
+// تعديلات الأسعار تظهر للمندوب والمحاسب فقط. ED تبقي كل السجلات للعد والمقارنة، وEDV للعرض
+const seePr=()=>R=='rep'||R=='acc';
+const isPr=l=>/: السعر$/.test(l)||l==='قيمة البضاعة'||l==='حساب العميل السابق';
+const ED=o=>(Array.isArray(o.edits)?o.edits:[]).map(e=>{if(seePr())return e;const L=e.lines||[],k=L.filter(l=>!isPr(l));return k.length==L.length?e:{...e,lines:k,note:'',price_only:!k.length&&!(e.cut_lines||[]).length&&!e.cut_removed}});
+const EDV=o=>ED(o).filter(e=>!e.price_only);
+const QH=o=>{const e=ED(o).slice(-1)[0];return !!(e&&e.price_only&&o.recheck&&o.status=='review')}; // إيقاف بسبب تعديل سعر فقط: لا يُذكر
 // إعادة الموافقة: أوردر كان موافَقاً عليه ثم عُدّل، فيتوقف العمل عليه حتى يوافق المحاسب من جديد
 const HOLD=o=>!!o.recheck&&!o.cancelled_at&&['review','rejected'].includes(o.status);
 // التحميل بسيارة العميل: ينتهي الأوردر عند المخزن ولا يصل إلى خط السير
@@ -1218,7 +1264,7 @@ const RT=o=>{const r=o.delivery_returns;return o.status=='delivered'&&!CX(o)&&r&
 const rtI=x=>x.name+': مرتجع '+q3(x.returned)+(x.unit?' '+x.unit:'')+(x.qty!=null&&x.qty!==''?' من '+q3(x.qty):'')+' — السبب: '+x.reason;
 const rtHTML=o=>{const r=RT(o);return r?'<small class="shc">↩ تسليم غير كامل — '+esc(r.items.map(rtI).join(' • '))+'</small><small>'+esc((r.by?r.by+' — ':'')+eWhen(r))+'</small>':''};
 const dlMsg=o=>RT(o)?'↩ تسليم غير كامل لأوردر '+NB(o)+' — '+o.customer_name+' — '+RT(o).items.map(rtI).join(' • '):'تم تسليم أوردر '+NB(o)+' — '+o.customer_name;
-const stOf=o=>FL(o)?['لم يتم التسليم','b']:RT(o)?['تسليم غير كامل','w']:IQ(o)&&o.status=='review'?['للعرض على الإدارة','w']:RO(o)&&ROST[o.status]?ROST[o.status]:PK(o)&&o.status=='delivered'?['تم التحميل بسيارة العميل','']:ST[o.status];
+const stOf=o=>FL(o)?['لم يتم التسليم','b']:RT(o)?['تسليم غير كامل','w']:IQ(o)&&o.status=='review'?['للعرض على الإدارة','w']:RO(o)&&ROST[o.status]?ROST[o.status]:PK(o)&&o.status=='delivered'?['تم التحميل بسيارة العميل','']:o.status=='approved'&&(o.needs_cut&&o.cut_done||isRest(o))?['تم القص','']:ST[o.status];
 function pkSync(){const on=$('#cpk').checked,f=$('#frt'),q=[...document.querySelectorAll('input[name=fq]')];
  if(on&&!f.disabled){f.dataset.keep=JSON.stringify([f.value,q.map(c=>c.checked)]);f.value='';q.forEach(c=>c.checked=false)}
  f.disabled=on;q.forEach(c=>c.disabled=on);$('#frb').classList.toggle('nofr',on);
@@ -1394,7 +1440,8 @@ function payload(){const cell=(r,i)=>r.cells[i].querySelector('input').value.tri
 /* ===== علامات التعديل على أمر التشغيل وأمر القص ===== */
 const EL={name:'الصنف',qty:'الكمية',unit:'الوحدة',price:'السعر',note:'الملاحظات'};
 function markRow(r,x,prev){
- const i=x.edit_info;if(!i||(!i.new&&!i.f))return;
+ let i=x.edit_info;if(!i||(!i.new&&!i.f))return;
+ if(i.f&&!seePr()){const f={...i.f};delete f.price;if(!i.new&&!Object.keys(f).length)return;i={...i,f}}
  r.classList.add('edt');const d=document.createElement('div');d.className='edg';
  d.textContent=i.new?'✎ صنف جديد أُضيف بالتعديل':'✎ تم تعديل: '+Object.keys(EL).filter(k=>k in i.f).map(k=>{const v=k=='price'?(prev??''):k=='qty'?q3(i.f[k]):i.f[k];return EL[k]+(v!==''?' (كان '+v+')':'')}).join(' • ');
  r.cells[3].appendChild(d)}
@@ -1403,7 +1450,7 @@ const eWhen=e=>new Date(e.at).toLocaleString('ar-EG-u-nu-latn',{day:'numeric',mo
 // سطر ظاهر دائماً، على الشاشة وفي الملف المُصدَّر، باسم المحاسب الذي عدّل
 function accBy(E,cut){const L=E.filter(e=>e.by_role=='accountant'&&(!cut||(e.cut_lines||[]).length)),e=L[L.length-1];
  return e?'<div class="edby">✎ تم التعديل بواسطة المحاسب: '+esc((e.by||'')+' — '+eWhen(e))+'</div>':''}
-function banner(el,o,cut){const E=ED(o);if(!E.length)return;
+function banner(el,o,cut){const E=EDV(o);if(!E.length)return;
  el.innerHTML='<button type="button" class="edtg xhide" data-a="edtog" aria-expanded="false"></button><div class="edx"><b>✎ أوردر تم تعديله'+(E.some(e=>e.after_cut)?' بعد القص':'')+'</b>'+E.map(e=>'<div>'+esc(eWhen(e)+' — '+eBy(e)+': '+e.note)+'<br>'+esc(eLines(e,cut))+'</div>').join('')+'</div>'+accBy(E,cut);el.querySelector('.edtg').dataset.t=(E.some(e=>e.after_cut)?'التعديل بعد القص':'التعديل')+(E.length>1?' ('+E.length+')':'');showEd(false)}
 // تفاصيل التعديل مخفية حتى يضغط المستخدم على الزر، والملف المُصدَّر يطابق المعروض
 function showEd(on){$('#stage').classList.toggle('sed',on);document.querySelectorAll('.edtg').forEach(b=>{b.textContent=(on?'إخفاء ':'عرض ')+b.dataset.t;b.setAttribute('aria-expanded',on)})}
@@ -1433,13 +1480,93 @@ async function boot(){
  });
  const {data}=await db.auth.getSession();
  if(data.session)await enter(data.session.user);else scr('loginS')}
+
+// ===== طقس غدا لمسئول خط السير (Open-Meteo: مجاني وبدون مفتاح) =====
+const WXC={'القاهرة':[30.0444,31.2357],'الجيزة':[30.0131,31.2089],'الإسكندرية':[31.2001,29.9187],'بورسعيد':[31.2653,32.3019],'السويس':[29.9668,32.5498],'الإسماعيلية':[30.5965,32.2715],'طنطا':[30.7865,31.0004],'المنصورة':[31.0409,31.3785],'الزقازيق':[30.5877,31.502],'بني سويف':[29.0661,31.0994],'المنيا':[28.1099,30.7503],'أسيوط':[27.1783,31.1859],'سوهاج':[26.5591,31.6957],'قنا':[26.1551,32.716],'الأقصر':[25.6872,32.6396],'أسوان':[24.0889,32.8998]};
+const WX_VAPID='BJpojHqxkjU68X0QJ-2bbx_10qiGAx9PWO96yN15j0SAuTBQDRqBDBOVY8Be2MeCOKk2LgxJAlz5buL-MMxNdY0'; // المفتاح العام من: npx web-push generate-vapid-keys
+const wxB64=k=>{const r=atob((k+'='.repeat((4-k.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function wxSubSave(){
+ try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return false;
+  const j=sub.toJSON(),{error}=await db.rpc('save_push_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_cities:wxSel()});return !error}catch(e){return false}
+}
+async function wxPush(){
+ if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window)){say('الإشعارات غير مدعومة هنا. على الأيفون ثبّت التطبيق على الشاشة الرئيسية أولاً');return}
+ if(WX_VAPID.startsWith('PUT_')){say('مفتاح الإشعارات غير مضبوط في التطبيق');return}
+ if(await Notification.requestPermission()!='granted'){say('لازم تسمح بالإشعارات من إعدادات المتصفح');return}
+ try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:wxB64(WX_VAPID)});
+  say(await wxSubSave()?'تم تفعيل إشعار طقس غدا كل يوم الساعة 6 مساءً':'تعذر الحفظ، شغّل ملف weather-push.sql أولاً')}catch(e){say('تعذر تفعيل الإشعارات')}
+}
+const WXD=['القاهرة','الإسكندرية','طنطا','أسيوط'],WXR=['route','ops','admin'];
+const wxSel=()=>{try{const a=(JSON.parse(localStorage.getItem('wx_cities')||'null')||[]).filter(n=>WXC[n]);if(a.length)return a}catch(e){}return WXD};
+const wxDay=n=>new Date(Date.now()+n*864e5).toLocaleDateString('sv-SE',{timeZone:'Africa/Cairo'});
+const wxRain=[51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99],wxStorm=[95,96,99];
+function wxAn(h,day){
+ const ix=[];h.time.forEach((t,i)=>{if(t.slice(0,10)==day){const x=+t.slice(11,13);if(x>=4&&x<=22)ix.push(i)}});
+ const tm=i=>h.time[i].slice(11,16),rg=a=>a.length>1?tm(a[0])+'–'+tm(a[a.length-1]):tm(a[0]);
+ const f=[];
+ const fog=ix.filter(i=>(h.visibility[i]!=null&&h.visibility[i]<1000)||[45,48].includes(h.weather_code[i]));
+ if(fog.length){const mv=Math.min(...fog.map(i=>h.visibility[i]==null?1e9:h.visibility[i]));f.push({l:mv<500?2:1,t:'🌫️ شبورة '+rg(fog)+(mv<1e9?' (الرؤية '+Math.round(mv/10)*10+' م)':'')})}
+ const st=ix.filter(i=>wxStorm.includes(h.weather_code[i]));
+ if(st.length)f.push({l:2,t:'⛈️ رعد '+rg(st)});
+ const rn=ix.filter(i=>h.precipitation_probability[i]>=50||h.precipitation[i]>=0.3||wxRain.includes(h.weather_code[i]));
+ if(rn.length){const sum=ix.reduce((a,i)=>a+(h.precipitation[i]||0),0),pm=Math.max(...rn.map(i=>h.precipitation_probability[i]||0));f.push({l:sum>=5?2:1,k:'r',t:'🌧️ أمطار '+rg(rn)+' (احتمال '+pm+'%'+(sum>=0.5?'، '+sum.toFixed(1)+' مم':'')+')'})}
+ const g=ix.filter(i=>h.wind_gusts_10m[i]>=50);
+ if(g.length){const mg=Math.max(...g.map(i=>h.wind_gusts_10m[i]));f.push({l:mg>=65?2:1,t:'💨 رياح قوية '+rg(g)+' (هبات '+Math.round(mg)+' كم/س)'})}
+ const tx=Math.max(...ix.map(i=>h.temperature_2m[i])),tn=Math.min(...ix.map(i=>h.temperature_2m[i]));
+ if(tx>=40)f.push({l:1,t:'🔥 حرارة شديدة '+Math.round(tx)+'°'});
+ if(tn<=5)f.push({l:1,t:'🥶 برد شديد '+Math.round(tn)+'°'});
+ return{f,tx:Math.round(tx),tn:Math.round(tn)};
+}
+async function wxLoad(force){
+ const names=wxSel(),day=wxDay(1),key='wx_cache';let c=null;
+ try{c=JSON.parse(localStorage.getItem(key))}catch(e){}
+ if(!force&&c&&c.day==day&&c.n==names.join('|')&&Date.now()-c.t<3*36e5)return c;
+ const q='https://api.open-meteo.com/v1/forecast?latitude='+names.map(n=>WXC[n][0]).join(',')+'&longitude='+names.map(n=>WXC[n][1]).join(',')+'&hourly=temperature_2m,precipitation_probability,precipitation,visibility,weather_code,wind_gusts_10m&timezone=Africa%2FCairo&forecast_days=3';
+ try{
+  const r=await fetch(q);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
+  const o={day,n:names.join('|'),t:Date.now(),c:names.map((n,i)=>({n,a:wxAn(j[i].hourly,day)}))};
+  try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}
+  return o;
+ }catch(e){return c&&c.day==day?Object.assign({},c,{off:1}):null}
+}
+function wxShow(o){
+ const el=document.getElementById('wx');if(!el)return;
+ const dn=new Date(wxDay(1)+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+ let h='<div class="h" data-wx="tog" tabindex="0" aria-expanded="'+el.classList.contains('open')+'"><span class="t">🌤️ طقس غدا — '+dn+'</span><span class="ic"><button class="sec" data-wx="push" title="إشعار 6 مساءً" aria-label="إشعار 6 مساءً">🔔</button><button class="sec" data-wx="pick" title="المدن" aria-label="المدن">📍</button><button class="sec" data-wx="ref" title="تحديث" aria-label="تحديث">🔄</button></span><i class="cv" aria-hidden="true">▾</i></div>';
+ if(!o){h+='<div class="note">تعذر تحميل التوقعات، تأكد من الاتصال ثم اضغط تحديث.</div>';el.innerHTML=h;return}
+ const bad=o.c.filter(x=>x.a.f.length);
+ const mx=Math.max(0,...bad.map(x=>Math.max(...x.a.f.map(y=>y.l))));
+ h+=bad.length?'<div data-wx="tog" class="sm '+(mx==2?'b':'w')+'">'+(mx==2?'🚨':'⚠️')+' تنبيه في '+bad.length+' من '+o.c.length+' مدن: '+bad.map(x=>x.n).join('، ')+'</div>':'<div data-wx="tog" class="sm g">✅ لا توجد ظروف جوية تعطّل الحركة غداً</div>';
+ h+='<div class="wxb"><div>';
+ o.c.forEach(x=>{h+='<div class="c'+(x.a.f.length?'':' ok')+'"><div class="cn"><b>'+x.n+'</b> <span class="note">'+x.a.tn+'° – '+x.a.tx+'°</span></div><div class="cf">'+(x.a.f.length?x.a.f.map(y=>'<span class="f'+(y.l==2?' b':y.k=='r'?' r':'')+'">'+y.t+'</span>').join(''):'<span class="note">طقس مناسب</span>')+'</div></div>'});
+ h+='<div class="note">آخر تحديث '+new Date(o.t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+(o.off?' (بدون إنترنت: آخر نسخة محفوظة)':'')+' • المصدر: Open-Meteo</div></div></div>';
+ el.innerHTML=h;
+}
+function wxPick(){
+ const el=document.getElementById('wx'),sel=wxSel();
+ el.innerHTML='<div class="h"><span>اختر مدن خطوط السير</span></div><div class="pk">'+Object.keys(WXC).map(n=>'<label><input type="checkbox" value="'+n+'"'+(sel.includes(n)?' checked':'')+'>'+n+'</label>').join('')+'</div><button data-wx="save">حفظ</button> <button class="sec" data-wx="cancel">إلغاء</button>';
+}
+async function wxRun(force){const el=document.getElementById('wx');if(!el)return;if(force)el.querySelector('.h')&&(el.querySelector('.h').insertAdjacentHTML('afterend','<div class="note">جاري التحديث…</div>'));wxShow(await wxLoad(force))}
+function wxInit(){
+ let el=document.getElementById('wx');
+ if(!ME||!WXR.includes(ME.role)){if(el)el.hidden=true;return}
+ if(!el){el=document.createElement('div');el.id='wx';const pn=document.getElementById('panel');pn.parentNode.insertBefore(el,pn);
+  el.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.classList.contains('h')){e.preventDefault();e.target.click()}});
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-wx]');if(!b)return;const a=b.dataset.wx;
+   if(a=='tog'){el.querySelector('.h').setAttribute('aria-expanded',el.classList.toggle('open'))}else if(a=='ref')wxRun(true);else if(a=='pick')wxPick();else if(a=='push')wxPush();else if(a=='cancel')wxRun(false);
+   else if(a=='save'){const v=[...el.querySelectorAll('.pk input:checked')].map(i=>i.value);if(v.length){try{localStorage.setItem('wx_cities',JSON.stringify(v))}catch(x){}wxSubSave()}wxRun(true)}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ME&&WXR.includes(ME.role))wxRun(false)})}
+ el.hidden=false;wxRun(false);
+}
+
 async function enter(user){
  const {data:p,error}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
  if(!error&&p&&p.active&&p.role=='driver'&&!DRV_UI){await db.auth.signOut();scr('loginS');say('واجهة مندوب التسليم متوقفة مؤقتاً. نتيجة التسليم يسجلها مسؤول خط السير');return}
  if(error||!p||!p.active){say(error?'تعذر قراءة الحساب: '+error.message:'حسابك غير مفعّل بعد، تواصل مع الأدمن.');await db.auth.signOut();scr('loginS');return}
  ME=p;R=p.role=='admin'?'rep':ROLEMAP[p.role];
  const w=await db.from('warehouses').select('*').order('name');WHS=w.data||[];
- NEWO=false;TAB='today';DRO=false;blank();scr('appS');nbtn();live();await load()}
+ NEWO=false;TAB='today';DRO=false;blank();scr('appS');nbtn();live();wxInit();await load()}
 let LATEST=null;
 // المعدَّل من الأيام السابقة: يُحمَّل مرة ثم يُعاد عند التحديث اليدوي أو تغيّر اليوم؛ وأي أوردر يتغيّر اليوم يأتي مع القائمة الأساسية
 let EDO={k:'',l:[]};
@@ -1448,8 +1575,8 @@ const SEL='id,customer_name,customer_address,status,needs_cut,cut_done,driver_na
 let HASC=true,HASE=true,HASR=true,HASP=true,HASF=true,HASD=true,HASN=true,HASS=true,HASQ=true,HAST=true,HASI=true,HASRT=true; // HASI: عمود أمر الاستفسار في inquiry-order.sql؛ HAST: عمود المرتجع في route-delivery.sql؛ HASQ: أعمدة استكمال الباقي في factory-shortage.sql
  // HASN: ملف delivery-failed.sql؛ HASP: ملف daily-number-client-pickup.sql
 const CXDAYS=7,XDAYS=30; // XDAYS: مدة تابات «معدلة» و«بسيارة العميل» و«مرفوضة»
-let HASW=true;
-const sel=()=>(HASW?'shift_end,':'')+'notes,'+(HASRT?'is_return,':'')+(['admin','rep','accountant'].includes(ME.role)?SEL:SEL.replace('reviewer_name,',''))+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'')+(HASP?',client_pickup,daily_no,daily_on':'')+(HASF?',cut_no,cut_on':'')+(HASD?',customer_code,order_kind,ext_warehouse':'')+(HASN?',fail_reason,failed_at,failed_by_name':'')+(HASS?',shortages':'')+(HASQ?',rest,rest_at':'')+(HAST?',delivery_returns':'')+(HASI?',is_inquiry,inquiry_ok_at':'');
+let HASW=true,HASPP=true;
+const sel=()=>(HASPP?'postpone,':'')+(HASW?'shift_end,':'')+'notes,'+(HASRT?'is_return,':'')+(['admin','rep','accountant'].includes(ME.role)?SEL:SEL.replace('reviewer_name,',''))+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'')+(HASP?',client_pickup,daily_no,daily_on':'')+(HASF?',cut_no,cut_on':'')+(HASD?',customer_code,order_kind,ext_warehouse':'')+(HASN?',fail_reason,failed_at,failed_by_name':'')+(HASS?',shortages':'')+(HASQ?',rest,rest_at':'')+(HAST?',delivery_returns':'')+(HASI?',is_inquiry,inquiry_ok_at':'');
 // قائمة خط السير: الموظفون المفعّلون بدور «مندوب تسليم» (ملف delivery-drivers.sql)؛ قبل تشغيله تبقى القائمة القديمة، ولو القائمة فارغة تبقى الكتابة اليدوية
 let HASV=true,HASU=true;
 async function loadDrv(){
@@ -1512,6 +1639,7 @@ async function load(auto){
  if(error&&HASN&&/fail_reason|failed_/i.test(error.message||'')){HASN=false;return load(auto)}
  if(error&&HASD&&/customer_code|order_kind|ext_warehouse/i.test(error.message||'')){HASD=false;return load(auto)}
  if(error&&HASF&&/cut_no|cut_on/i.test(error.message||'')){HASF=false;return load(auto)}
+ if(error&&HASPP&&/postpone/i.test(error.message||'')){HASPP=false;return load(auto)}
  if(error&&HASW&&/shift_end/i.test(error.message||'')){HASW=false;return load(auto)}
  if(error&&HASP&&/client_pickup|daily_no|daily_on/i.test(error.message||'')){HASP=false;return load(auto)}
  if(error&&HASR&&/recheck/i.test(error.message||'')){HASR=false;return load(auto)}
@@ -1520,7 +1648,7 @@ async function load(auto){
  if(error){if(!auto)say('تعذر تحميل الأوردرات: '+error.message);return}
  const data=[...qa.data,...qb.data];
  checkAlerts([...new Map([...((qd&&qd.data)||[]),...data].map(o=>[o.id,o])).values()]);
- if(auto&&cur!=null&&STOPR()&&data.some(o=>o.id==cur&&HOLD(o))){const n=cur;closeO();say('تم تعديل الأوردر '+NI(n)+' وتوقف العمل عليه حتى يوافق المحاسب')}
+ if(auto&&cur!=null&&STOPR()&&data.some(o=>o.id==cur&&HOLD(o))){const n=cur;const q=QH(data.find(o=>o.id==n));closeO();say(q?'الأوردر '+NI(n)+' في المراجعة المالية':'تم تعديل الأوردر '+NI(n)+' وتوقف العمل عليه حتى يوافق المحاسب')}
  if(qe&&!qe.error)EDO={k:ek,l:qe.data.map(o=>({...o,xe:1}))};
  else if(qe&&!auto)say('تعذر تحميل الأوردرات المعدلة من الأيام السابقة: '+qe.error.message);
  const have=new Set(data.map(o=>o.id)),full=[...data,...((qx&&qx.data)||[]).filter(o=>!have.has(o.id))];
@@ -1564,9 +1692,9 @@ const xIn=o=>OPEN_ST.includes(o.status)||new Date(o.updated_at||o.created_at)>=d
 function tabData(){
  // xe: معدَّل من أيام سابقة حُمِّل لتاب «معدلة» فقط، فلا يغيّر أعداد باقي التابات
  const all=ORD.filter(SHOW[R]).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),vis=all.filter(o=>!o.xe),old=vis.filter(o=>!isToday(o)&&needsMe(o));
- const hld=STOPR()?vis.filter(o=>HOLD(o)&&!isToday(o)):[];
+ const hld=STOPR()?vis.filter(o=>HOLD(o)&&!QH(o)&&!isToday(o)):[];
  const rst=['rep','wh','fac'].includes(R)?vis.filter(o=>RW(o)&&!isToday(o)&&!old.includes(o)&&!HOLD(o)):[];
- return{today:vis.filter(isToday),old,rst,hld,ed:all.filter(o=>ED(o).length&&!CX(o)&&xIn(o)),wait:vis.filter(RW),out:ORD.filter(OUT).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),cx:vis.filter(o=>CX(o)&&new Date(o.cancelled_at)>=dayStart(CXDAYS)),fail:vis.filter(FL),pk:vis.filter(o=>PK(o)&&!CX(o)&&xIn(o)),rej:vis.filter(o=>o.status=='rejected'&&!CX(o)&&xIn(o))}}
+ return{today:vis.filter(isToday),old,rst,hld,ed:all.filter(o=>EDV(o).length&&!CX(o)&&xIn(o)),wait:vis.filter(RW),out:ORD.filter(OUT).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),cx:vis.filter(o=>CX(o)&&new Date(o.cancelled_at)>=dayStart(CXDAYS)),fail:vis.filter(FL),pk:vis.filter(o=>PK(o)&&!CX(o)&&xIn(o)),rej:vis.filter(o=>o.status=='rejected'&&!CX(o)&&xIn(o))}}
 const tabN=(D,k)=>k=='old'?D.old.length+D.rst.length+D.hld.length:D[k].length;
 function drawer(D){const on=!!D&&DRO;$('#drw').hidden=$('#drb').hidden=!on;$('#appS').classList.toggle('dro',on);if(!on)return;
  $('#drw').innerHTML='<div class="dh">جميع الأوردرات<button class="sec" data-a="drx" aria-label="إغلاق القائمة">✕</button></div>'+Object.keys(TABS).filter(tabOk).map(k=>'<button data-a="tab" data-tab="'+k+'" aria-current="'+(k==TAB)+'">'+TABS[k]+(k=='arc'?'':'<b>'+tabN(D,k)+'</b>')+'</button>').join('')}
@@ -1576,7 +1704,7 @@ const SF=new Set(); // الفلاتر المختارة؛ لو فارغة يظه�
 // الأوردر يظهر لو تحققت فيه كل الفلاتر المختارة
 const sPass=(o,ks)=>SFS.every(([k,,f])=>!ks.has(k)||f(o));
 // فلاتر نتائج البحث: المفتاح، الاسم، الشرط
-const SFS=[['all','الكل',o=>true],['ed','معدل',o=>ED(o).length>0],['nd','لم يتم تسليمه',o=>!CX(o)&&o.status!='delivered'&&!(DS(o)&&o.status=='approved')],['fail','تعذر تسليمه',o=>!!FL(o)],['dl','تم التسليم',o=>!CX(o)&&o.status=='delivered'],['cx','ملغي',o=>!!CX(o)]];
+const SFS=[['all','الكل',o=>true],['ed','معدل',o=>EDV(o).length>0],['nd','لم يتم تسليمه',o=>!CX(o)&&o.status!='delivered'&&!(DS(o)&&o.status=='approved')],['fail','تعذر تسليمه',o=>!!FL(o)],['dl','تم التسليم',o=>!CX(o)&&o.status=='delivered'],['cx','ملغي',o=>!!CX(o)]];
 // توحيد الحروف: أ/إ/آ=ا، ى=ي، ة=ه، مع تجاهل التشكيل
 const sNorm=s=>nz(s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
 // رقم الأوردر: يقبل 11 أو #1080 أو بالأرقام العربية
@@ -1711,7 +1839,7 @@ function dRows(a,b){const m=new Map(a.filter(x=>x.id).map(x=>[x.id,x])),upd=[],a
  b.forEach(x=>{if(!x.id){if(x.name)add.push(x);return}const d=dObj(m.get(x.id),x);if(Object.keys(d).length)upd.push({id:x.id,...d});m.delete(x.id)});
  const del=[...m.keys()];return upd.length||add.length||del.length?{upd,add,del}:null}
 async function editO(id,ok){const o=await openO(id);if(!o)return;
- if(CX(o)||!CAN_ED.includes(o.status)){closeO();await load();say('لا يمكن تعديل هذا الأوردر الآن، حالته تغيرت');return}
+ if(CX(o)||!(CAN_ED.includes(o.status)||R=='rep'&&o.status=='rejected')){closeO();await load();say('لا يمكن تعديل هذا الأوردر الآن، حالته تغيرت');return}
  if(o.cut_done&&!ok){if(R=='rep'){paint();askEdit(id);return}EDW=id;paint();return}
  EDW=null;EDIT={id,cut:!!o.cut_done,n:ED(o).length,base:eState(true)};EDIT.lk=cutKeys(EDIT.base);
  $('#lp').readOnly=o.status!='review'&&!DS(o);[...$('#okd').options].forEach(x=>x.disabled=(x.value=='inquiry'&&!IQ(o))||(x.value=='return'&&!RO(o))||x.value=='supplies');$('#okd').disabled=RO(o)||IQ(o)||o.status!='review'||!!o.recheck||(R=='rep'&&!!o.cut_done);
@@ -1749,7 +1877,7 @@ async function saveEdit(btn){lockCut();const s=eState(),b=EDIT.base,id=EDIT.id,n
   if(/CUT_NOW/.test(error.message)){EDIT.cut=true;if(R=='rep')$('#okd').disabled=true;lockCut();paint();window.scrollTo(0,0);say(R=='rep'?'المصنع قصّ الأوردر أثناء تعديلك، فأُعيدت الأصناف المقصوصة إلى أصلها وقُفلت. راجع باقي تعديلك و«قيمة البضاعة» ثم اضغط «حفظ التعديل» مرة أخرى':'المصنع قصّ الأوردر أثناء تعديلك. اقرأ التنبيه، ثم اضغط «حفظ التعديل» مرة أخرى إذا أردت المتابعة');return}
   say(error.code=='PGRST202'&&ME.role=='accountant'?'شغّل ملف accountant-edit-prices.sql في Supabase أولاً':'تعذر حفظ التعديل: '+error.message);return}
  closeO();await load();window.scrollTo(0,0);const n=ORD.find(x=>x.id==id);say(n&&['approved','ready'].includes(n.status)?'تم حفظ التعديل، لكن الأوردر '+NI(id)+' لم يعد إلى المحاسب. أبلغ الأدمن':R=='acc'?'تم حفظ تعديل الأوردر '+NI(id)+' باسمك ✓ اضغط «موافقة» ليستمر العمل عليه':'تم تعديل الأوردر '+NI(id)+' وإرساله إلى المحاسب للموافقة ✓')}
-const editHTML=o=>{const E=ED(o),e=E[E.length-1];if(!e)return '';const ac=E.some(x=>x.after_cut);
+const editHTML=o=>{const E=EDV(o),e=E[E.length-1];if(!e)return '';const ac=E.some(x=>x.after_cut);
  return '<small class="edr">✎ أوردر تم تعديله'+(ac?' بعد القص':'')+(E.length>1?' ('+E.length+' مرات)':'')+' — '+esc(eBy(e)+': '+e.note)+'</small><small class="edl">'+esc(eLines(e,R=='fac'))+'</small>'};
 async function cancelO(id,reason){say('جارٍ الإلغاء…');
  const {error}=await db.rpc('cancel_order',{p_id:id,p_reason:reason});
@@ -1792,12 +1920,13 @@ const ICO={copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15
 const icB=(a,t,id)=>'<button type="button" class="sec icbtn" data-a="'+a+'" data-id="'+id+'" data-tip="'+t+'" aria-label="'+t+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICO[a]+'</svg></button>';
 const repIcons=o=>R!='rep'?'':'<span class="icb">'+(CAN!=o.id&&cMsg(o)?icB('cpmsg','نسخ رسالة العميل',o.id):'')+icB('copy','نسخ كأوردر جديد',o.id)+'</span>';
 function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-id="${o.id}" class="${c||''}">${t}</button>`;
- if(HOLD(o)&&STOPR())return '<span class="bd w">'+HOLDT(o)+'</span>';
+ if(HOLD(o)&&STOPR())return QH(o)?(inSheet?'':b('open','عرض','sec')):'<span class="bd w">'+HOLDT(o)+'</span>';
  if(!inSheet)h+=b('open','عرض','sec');
  if(CX(o))return h+repIcons(o);
- if((R=='rep'||R=='acc')&&!SP(o)&&HASE&&CAN_ED.includes(o.status)){
+ if((R=='rep'||R=='acc')&&!SP(o)&&HASE&&(CAN_ED.includes(o.status)||R=='rep'&&o.status=='rejected')){
   if(EDW==o.id)h+='<div class="wrn">'+CUTW+'</div>'+b('editgo','متابعة التعديل','rj')+b('editback','تراجع','sec');
   else h+=b('edit','تعديل')}
+ if(R=='rep'&&EDW!=o.id&&CAN!=o.id&&HASPP&&!CX(o)&&['review','approved','ready'].includes(o.status))h+=b('pp',PP(o)?'تعديل التأجيل':'تأجيل الخروج','sec');
  if(R=='rep'&&EDW!=o.id&&CAN!=o.id&&shS(o)=='open')h+=b('okask','موافقة على الشحن ناقصاً');
  if(R=='rep'&&EDW!=o.id&&CAN!=o.id&&HASQ&&!RS(o)&&shC(o)&&['ok','sent'].includes(shS(o)))h+=b('restask','نحتاج لاستكمال الناقص');
  if(R=='rep'&&EDW!=o.id&&HASC&&OPEN_ST.includes(o.status)){
@@ -1811,9 +1940,9 @@ function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-i
  if(R=='wh'&&RS(o)=='cut'&&['ready','out','delivered'].includes(o.status))h+=b('restship','تم شحن الباقي');
  if(R=='wh'&&o.status=='approved'){
   if(REJ==o.id)h+='<div class="rjbox"><textarea class="rjt" data-id="'+o.id+'" rows="3" placeholder="اكتب سبب الرفض (مطلوب)">'+esc(REJTXT)+'</textarea>'+b('rejgo','تأكيد الرفض','rj')+b('rejcancel','إلغاء','sec')+'</div>';
-  else h+=((o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>'+b('reject','رفض','rj'):b('ready',RO(o)?'تم استلام المرتجع':'جاهز للشحن'))}
+  else h+=((o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>':b('ready',RO(o)?'تم استلام المرتجع':'جاهز للشحن'))}
  if(R=='route'&&o.status=='approved')h+='<span class="bd">قيد التجهيز</span>';
- if(R=='route'&&o.status=='ready'&&!inSheet){const tm=dayKey(dayStart(-1));h+=`<div class="mdb"><div class="mdr">${drvIn(o.id)}</div><div class="mdx" id="mdx${o.id}" hidden><button type="button" class="sec" data-a="madd" data-id="${o.id}">+ إضافة مندوب آخر</button></div><label class="mdl"><input type="checkbox" id="md${o.id}">تحميل الأوردر على أكثر من مندوب</label><div class="mdf"><span class="dw"><input id="dt${o.id}" type="text" class="dti" readonly inputmode="none" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-label="يوم التسليم" value="${tm}"><span class="dv" id="dtw${o.id}">${fmt(tm)}</span></span><span class="bd" id="dtv${o.id}">${dayFmt(tm)}</span>${b('dispatch',RO(o)?'إرسال للاستلام':'إرسال للتسليم')}</div></div>`}
+ if(R=='route'&&o.status=='ready'&&!inSheet){const tm=dayKey(dayStart(-1));h+=`<div class="mdb"><div class="mdr">${drvIn(o.id)}</div><div class="mdx" id="mdx${o.id}" hidden><button type="button" class="sec" data-a="madd" data-id="${o.id}">+ إضافة مندوب آخر</button></div><label class="mdl"><input type="checkbox" id="md${o.id}">تحميل الأوردر على أكثر من مندوب</label><div class="mdf"><span class="dw"><input id="dt${o.id}" type="text" class="dti" readonly inputmode="none" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-label="يوم التسليم" value="${tm}"><span class="dv" id="dtw${o.id}">${fmt(tm)}</span></span><span class="bd" id="dtv${o.id}">${dayFmt(tm)}</span>${PPB(o)&&!PPL(o)?'<span class="bd w">⚠ موعد الخروج '+dmy(o.postpone.until)+'</span> ':''}${PPL(o)?'<span class="bd w">مؤجل حتى '+dmy(o.postpone.until)+'</span>':b('dispatch',RO(o)?'إرسال للاستلام':'إرسال للتسليم')}</div></div>`}
  if((R=='drv'||R=='route')&&o.status=='out'){
   if((R=='route'||HASN)&&NDL==o.id)h+='<div class="rjbox"><textarea class="rjt" data-id="'+o.id+'" rows="3" placeholder="'+(R=='route'?'اكتب سبب عدم الاستلام (مطلوب)':'اكتب سبب عدم التسليم (مطلوب)')+'">'+esc(REJTXT)+'</textarea>'+b('failgo',R=='route'?'تأكيد عدم الاستلام':'تأكيد عدم التسليم','rj')+b('failback','تراجع','sec')+'</div>';
   else h+=b('deliver',R=='route'?'تم الاستلام':RO(o)?'تم التحميل من العميل':'تم التسليم')+(R=='route'||HASN?b('fail',R=='route'?'لم يتم الاستلام':RO(o)?'لم يتم التحميل':'لم يتم التسليم','rj'):'')}
@@ -1843,9 +1972,9 @@ function stepsHTML(o){
  const L=[['review',IQ(o)&&o.status=='review'?'العرض على الإدارة':'مراجعة الديون'],...(DS(o)?[['done','تمت الموافقة']]:[...(o.needs_cut?[['cut','القص']]:[]),['wh','المخزن'],...(PK(o)?[['done',RO(o)?'تم الاستلام':'تم التحميل']]:[['route','خط السير'],['out','في الطريق'],['done',RO(o)?'تم استلام المرتجع':'تم التسليم']])])];
  const k={review:'review',rejected:'review',approved:DS(o)?'end':o.needs_cut&&!o.cut_done?'cut':'wh',ready:PK(o)?'done':'route',out:'out',delivered:'end'}[o.status],c=k=='end'?L.length:L.findIndex(x=>x[0]==k),bad=CX(o)||o.status=='rejected'||FL(o);
  return '<ol class="stp" aria-label="مراحل الأوردر">'+L.map(([n,t],i)=>'<li class="'+(i<c?'dn':i==c?'cu'+(bad?' bad':''):'')+'"'+(i==c?' aria-current="step"':'')+'><i>'+sIc(i<c?'ok':i==c&&bad?'no':n)+'</i><b>'+t+'</b></li>').join('')+'</ol>'}
-function card(o){const s=CX(o)?['ملغي','x']:HOLD(o)&&o.status=='review'?['مراجعة بعد التعديل','w']:stOf(o);
+function card(o){const s=CX(o)?['ملغي','x']:HOLD(o)&&o.status=='review'&&!QH(o)?['مراجعة بعد التعديل','w']:stOf(o);
  const L=lateInfo(o);
- return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}${NO(o)?'رقم '+NO(o):'#'+o.id} — ${esc(o.customer_name)}</b><span>${RO(o)?'<span class="bd w">↩ مرتجع</span> ':''}${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">'+(SP(o)?'مستلزمات':'بيع مباشر')+'</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&ED(o).length?(ED(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${isRest(o)?'<span class="bd dsb">شحنة استكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div><div class="ob"><div class="oi">${shwHTML(o)}${isRest(o)?'<small class="rsl">↪ '+esc(String(o.notes).split('\n')[0].replace('شحنة استكمال','استكمال'))+'</small>':''}${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}${NO(o)?'<small>ترتيب يوم '+fmt(NOD(o))+' • الرقم العام #'+o.id+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>'+(DL(o).length>1?'مندوبو التسليم: ':'مندوب التسليم: ')+esc(dTxt(o))+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}</div>${stepsHTML(o)}<div class="acts">${acts(o,false)}</div></div></div>`}
+ return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}${NO(o)?'رقم '+NO(o):'#'+o.id} — ${esc(o.customer_name)}</b><span>${RO(o)?'<span class="bd w">↩ مرتجع</span> ':''}${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">'+(SP(o)?'مستلزمات':'بيع مباشر')+'</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&EDV(o).length?(EDV(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${isRest(o)?'<span class="bd dsb">شحنة استكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div><div class="ob"><div class="oi">${rsHTML(o)}${ppHTML(o)}${shwHTML(o)}${isRest(o)?'<small class="rsl">↪ '+esc(String(o.notes).split('\n')[0].replace('شحنة استكمال','استكمال'))+'</small>':''}${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}${NO(o)?'<small>ترتيب يوم '+fmt(NOD(o))+' • الرقم العام #'+o.id+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>'+(DL(o).length>1?'مندوبو التسليم: ':'مندوب التسليم: ')+esc(dTxt(o))+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}</div>${stepsHTML(o)}<div class="acts">${acts(o,false)}</div></div></div>`}
 function paint(){
  const adm=ME.role=='admin';
  $('#who').textContent=(ME.full_name||'')+' — '+(adm?'أدمن':OPS()?'مسئول عمليات '+((WHS.find(x=>x.id==ME.warehouse_id)||{}).name||''):RN[R]);
@@ -1895,6 +2024,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  // المخزن: موافقة مباشرة بدون سؤال؛ ولو المندوب وافق على الشحن ناقصاً يُسجَّل شحناً ناقصاً
  if(a=='ready'){const o=ORD.find(x=>x.id==id)||{};
   return shS(o)=='ok'?shRpc('ship_partial',{p_id:id,p_at:SHL(o).slice(-1)[0].at},b,id,'تم ✓ الأوردر '+NI(id)+' شُحن ناقصاً بموافقة المندوب'):act(id,'ready')}
+ if(a=='pp')return askPp(id);
+ if(a=='ppsave'||a=='ppclear')return savePp(id,a=='ppclear',b);
  if(a=='okask')return askOk(id);
  if(a=='okgo')return shRpc('approve_partial',{p_id:id,p_at:b.dataset.at},b,id,'تمت الموافقة على شحن الأوردر '+NI(id)+' ناقصاً وإبلاغ المخزن ✓');
  if(a=='okcut'||a=='okrest')return shRpc('approve_cut_partial',{p_id:id,p_at:b.dataset.at,p_rest:a=='okrest'},b,id,'تمت الموافقة على شحن الأوردر '+NI(id)+' ناقصاً ✓'+(a=='okrest'?' وطُلب من المصنع استكمال الباقي':''));
@@ -1940,6 +2071,26 @@ const TMSG={
 const shwHTML=o=>{const w=o.shift_end;if(!w||o.cut_done||CX(o)||o.status!='approved')return '';
  const l=(w.items||[]).map(x=>x.name+' — باقي '+x.missing+' '+(x.unit||'')).join(' • ');
  return '<small class="rsl">⏱ انتهت الوردية — يُستكمل في الوردية التالية'+(l?'<br>'+esc(l):'')+(w.note?'<br>ملاحظات: '+esc(w.note):'')+'</small>'};
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+const dmy=d=>String(d).split('-').reverse().join('/');
+const PP=o=>!!(o.postpone&&o.postpone.until)&&!CX(o)&&['review','approved','ready'].includes(o.status);
+const PPB=o=>PP(o)&&o.postpone.until>today();
+// خط السير يجهز قبل الموعد بيومين
+const PPL=o=>{if(!PPB(o))return false;const d=new Date(today()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+2);return o.postpone.until>d.toISOString().slice(0,10)};
+const ppHTML=o=>o.status=='out'&&!CX(o)&&o.postpone&&o.postpone.until>today()?'<small class="rsl">⚠ موعد تسليم الأوردر '+dmy(o.postpone.until)+' — لا يسلم قبله</small>':!PP(o)?'':'<small class="rsl">'+(PPL(o)?'⏸ خروج مؤجل إلى '+dmy(o.postpone.until):PPB(o)?'⚠ يمكن تجهيز خط السير — موعد الخروج '+dmy(o.postpone.until):'▶ حان موعد خروج الأوردر المؤجل ('+dmy(o.postpone.until)+')')+(o.postpone.reason?'<br>السبب: '+esc(o.postpone.reason):'')+'<br>بطلب: '+esc(o.postpone.by||'')+'</small>';
+function askPp(id){rdyX();const o=ORD.find(x=>x.id==id);if(!o)return;const t=new Date(today()+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+1);const min=t.toISOString().slice(0,10),p=o.postpone||{},d=document.createElement('div');d.id='rdy';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML='<div class="bx"><h2>تأجيل خروج الأوردر</h2><p>'+esc(NB(o)+' — '+(o.customer_name||''))+'</p><label>يوم الخروج الجديد<input type="date" id="ppd" min="'+min+'" value="'+(p.until>=min?p.until:min)+'"></label><textarea id="ppr" maxlength="500" placeholder="سبب التأجيل">'+esc(p.reason||'')+'</textarea><div class="acts"><button data-a="ppsave" data-id="'+id+'">حفظ التأجيل</button>'+(PP(o)?'<button class="rj" data-a="ppclear" data-id="'+id+'">إلغاء التأجيل</button>':'')+'<button class="sec" data-a="rdyx">رجوع</button></div></div>';
+ document.body.appendChild(d)}
+async function savePp(id,clear,btn){if(RDB)return;const d=clear?null:$('#ppd').value,r=clear?'':$('#ppr').value.trim();
+ if(!clear&&!(d>today())){say('اختر يوماً بعد اليوم');return}
+ RDB=true;btn.disabled=true;say('جارٍ الحفظ…');let error;
+ try{({error}=await db.rpc('postpone_order',{p_id:id,p_date:d,p_reason:r}))}catch(e){error=e}
+ RDB=false;btn.disabled=false;
+ if(error){say(error.code=='PGRST202'?'شغّل ملف postpone.sql في Supabase أولاً':'تعذر الحفظ: '+error.message);return}
+ rdyX();await load();say(clear?'تم إلغاء التأجيل ✓':'تم تأجيل الأوردر إلى '+dmy(d)+' وإبلاغ المخزن وخط السير ✓')}
+const rsHTML=o=>{const e=EDV(o).filter(x=>x.after_reject).slice(-1)[0];if(!e||CX(o)||o.status=='delivered')return '';
+ const l=(e.lines||[]).concat(e.cut_lines||[]);
+ return '<small class="rsl">✎ أوردر معدل بعد الرفض'+(e.reject_reason?'<br>سبب الرفض السابق: '+esc(e.reject_reason):'')+'<br>ما تم تعديله: '+esc(e.note||'')+l.map(x=>'<br>• '+esc(x)).join('')+'</small>'};
 const isRest=o=>String(o.notes||'').startsWith('شحنة استكمال');
 const sigOf=o=>o.status+'|'+(o.cut_done?1:0)+(CX(o)?'|x':'')+(o.failed_at?'|f'+(+new Date(o.failed_at)):'')+(SHL(o).length?'|s'+SHL(o).length+(SHL(o).slice(-1)[0].ok_by?'.1':''):'')+(RS(o)?'|q'+{wait:1,cut:2,done:3,split:2}[RS(o)]:'')+(ED(o).length?'|e'+ED(o).length:'');
 const sBase=s=>s.replace(/(\|f\d+)?(\|s[\d.]+)?(\|q\d)?(\|e\d+)?$/,''),sEd=s=>+((/\|e(\d+)$/.exec(s)||[])[1]||0);
@@ -1968,7 +2119,7 @@ function checkAlerts(data){
  if(st&&st.all){
   if(AR=='rep')fresh=data.filter(o=>!CX(o)&&o.status!='review'&&st.all[o.id]!==undefined&&sBase(st.all[o.id])!==sBase(all[o.id])&&!(st.all[o.id].split('|')[0]==o.status&&shC(o)&&(sSh(all[o.id])>sSh(st.all[o.id])||sQ(all[o.id])>sQ(st.all[o.id])))).map(o=>repMsg(o,st.all[o.id]));
   else if(AR&&TASK[AR])fresh=tasks.filter(o=>!(st.t||[]).includes(tKey(o,AR))).map(TMSG[AR]);
-  if(AR)fresh=data.filter(o=>{const e=ED(o).slice(-1)[0];return e&&!CX(o)&&st.all[o.id]!==undefined&&sEd(all[o.id])>sEd(st.all[o.id])&&e.uid!==ME.id&&SHOW[AR](o)&&!nt(o)&&(AR!='fac'||HOLD(o)||(e.cut_lines||[]).length)}).map(edMsg).concat(fresh);
+  if(AR)fresh=data.filter(o=>{const e=ED(o).slice(-1)[0];return e&&!e.price_only&&!CX(o)&&st.all[o.id]!==undefined&&sEd(all[o.id])>sEd(st.all[o.id])&&e.uid!==ME.id&&SHOW[AR](o)&&!nt(o)&&(AR!='fac'||HOLD(o)||(e.cut_lines||[]).length)}).map(edMsg).concat(fresh);
   if(AR=='wh')fresh=data.filter(o=>!CX(o)&&!PK(o)&&o.status=='delivered'&&st.all[o.id]!==undefined&&st.all[o.id].split('|')[0]!='delivered').map(dlMsg).concat(fresh);
   if(AR=='rep')fresh=data.filter(o=>shS(o)=='open'&&st.all[o.id]!==undefined&&sSh(all[o.id])>sSh(st.all[o.id])).map(shMsg).concat(fresh);
   if(AR=='wh'||AR=='fac')fresh=data.filter(o=>shS(o)=='ok'&&(AR=='wh'||(shC(o)&&RS(o)!='wait'))&&st.all[o.id]!==undefined&&sSh(all[o.id])>sSh(st.all[o.id])).map(okMsg).concat(fresh);
@@ -1977,6 +2128,10 @@ function checkAlerts(data){
   if(AR)fresh=data.filter(o=>CX(o)&&o.cancelled_by!==ME.id&&SHOW[AR](o)&&st.all[o.id]!==all[o.id]).map(cxMsg).concat(fresh);
  if(AR=='route')fresh=data.filter(o=>!CX(o)&&isRest(o)&&o.status=='approved'&&st.all[o.id]===undefined).map(o=>'شحنة استكمال '+NB(o)+' في الطريق إليك بعد تجهيز المخزن — '+o.customer_name).concat(fresh);
  }
+ /* تأجيل الخروج: إشعار المخزن وخط السير */
+ if((AR=='wh'||AR=='route')&&HASPP)try{const k='tiba_pp_'+ME.id,old=JSON.parse(localStorage.getItem(k)||'{}');
+  data.forEach(o=>{const p=o.postpone,v=p?p.at:'';if(st.all[o.id]!==undefined&&old[o.id]!==undefined&&old[o.id]!==v&&p&&!CX(o))fresh.unshift((p.until?'⏸ تأجيل خروج أوردر '+NB(o)+' إلى '+dmy(p.until):'▶ أُلغي تأجيل أوردر '+NB(o))+' — '+o.customer_name+(p.reason?' — السبب: '+p.reason:'')+' — بواسطة '+(p.by||''));old[o.id]=v});
+  localStorage.setItem(k,JSON.stringify(old))}catch(e){}
  try{localStorage.setItem(key,JSON.stringify({all,t:tset}))}catch(e){}
  badge(AR&&AR!='rep'?tasks.length:0);
  if(fresh.length)ping(fresh);

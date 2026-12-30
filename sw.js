@@ -1,4 +1,4 @@
-const C = "tiba-v78",
+const C = "tiba-v87",
   A = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -46,5 +46,21 @@ self.addEventListener("notificationclick", (e) => {
         }
         return clients.openWindow("./");
       }),
+  );
+});
+self.addEventListener("push", (e) => {
+  let d = {};
+  try {
+    d = e.data.json();
+  } catch (x) {}
+  e.waitUntil(
+    self.registration.showNotification(d.title || "طقس غدا", {
+      body: d.body || "",
+      icon: "icon-192.png",
+      badge: "icon-192.png",
+      tag: "wx",
+      lang: "ar",
+      dir: "rtl",
+    }),
   );
 });
