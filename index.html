@@ -509,6 +509,7 @@ input,textarea,select{transition:border-color .2s ease,box-shadow .2s ease,backg
  #wx .c{display:block}
 }
 @media(prefers-reduced-motion:reduce){#wx .wxb,#wx .h .cv{transition:none}}
+.oc small.wxo:not([hidden]){display:block;width:fit-content;max-width:100%;margin:4px 0;padding:4px 12px;border-radius:8px;background:#fff3cd;color:#664d03;font-size:13px;font-weight:700;opacity:1}
 #htip{position:fixed;z-index:90;background:#111;color:#fff;font-size:13px;padding:4px 10px;border-radius:6px;white-space:nowrap;pointer-events:none}
 </style>
 <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
@@ -1482,7 +1483,7 @@ async function boot(){
  if(data.session)await enter(data.session.user);else scr('loginS')}
 
 // ===== طقس غدا لمسئول خط السير (Open-Meteo: مجاني وبدون مفتاح) =====
-const WXC={'القاهرة':[30.0444,31.2357],'الجيزة':[30.0131,31.2089],'الإسكندرية':[31.2001,29.9187],'بورسعيد':[31.2653,32.3019],'السويس':[29.9668,32.5498],'الإسماعيلية':[30.5965,32.2715],'طنطا':[30.7865,31.0004],'المنصورة':[31.0409,31.3785],'الزقازيق':[30.5877,31.502],'بني سويف':[29.0661,31.0994],'المنيا':[28.1099,30.7503],'أسيوط':[27.1783,31.1859],'سوهاج':[26.5591,31.6957],'قنا':[26.1551,32.716],'الأقصر':[25.6872,32.6396],'أسوان':[24.0889,32.8998]};
+const WXC={'القليوبية':[30.4659,31.1848],'المنوفية':[30.5526,31.0090],'البحيرة':[31.0341,30.4682],'كفر الشيخ':[31.1107,30.9388],'دمياط':[31.4165,31.8133],'الفيوم':[29.3084,30.8428],'مطروح':[31.3543,27.2373],'الغردقة':[27.2579,33.8116],'الوادي الجديد':[25.4390,30.5586],'العريش':[31.1321,33.8033],'الطور':[28.2417,33.6222],'القاهرة':[30.0444,31.2357],'الجيزة':[30.0131,31.2089],'الإسكندرية':[31.2001,29.9187],'بورسعيد':[31.2653,32.3019],'السويس':[29.9668,32.5498],'الإسماعيلية':[30.5965,32.2715],'طنطا':[30.7865,31.0004],'المنصورة':[31.0409,31.3785],'الزقازيق':[30.5877,31.502],'بني سويف':[29.0661,31.0994],'المنيا':[28.1099,30.7503],'أسيوط':[27.1783,31.1859],'سوهاج':[26.5591,31.6957],'قنا':[26.1551,32.716],'الأقصر':[25.6872,32.6396],'أسوان':[24.0889,32.8998]};
 const WX_VAPID='BJpojHqxkjU68X0QJ-2bbx_10qiGAx9PWO96yN15j0SAuTBQDRqBDBOVY8Be2MeCOKk2LgxJAlz5buL-MMxNdY0'; // المفتاح العام من: npx web-push generate-vapid-keys
 const wxB64=k=>{const r=atob((k+'='.repeat((4-k.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
 async function wxSubSave(){
@@ -1519,7 +1520,7 @@ function wxAn(h,day){
  return{f,tx:Math.round(tx),tn:Math.round(tn)};
 }
 async function wxLoad(force){
- const names=wxSel(),day=wxDay(1),key='wx_cache';let c=null;
+ const names=wxNames(),day=wxDay(1),key='wx_cache';let c=null;
  try{c=JSON.parse(localStorage.getItem(key))}catch(e){}
  if(!force&&c&&c.day==day&&c.n==names.join('|')&&Date.now()-c.t<3*36e5)return c;
  const q='https://api.open-meteo.com/v1/forecast?latitude='+names.map(n=>WXC[n][0]).join(',')+'&longitude='+names.map(n=>WXC[n][1]).join(',')+'&hourly=temperature_2m,precipitation_probability,precipitation,visibility,weather_code,wind_gusts_10m&timezone=Africa%2FCairo&forecast_days=3';
@@ -1547,10 +1548,29 @@ function wxPick(){
  const el=document.getElementById('wx'),sel=wxSel();
  el.innerHTML='<div class="h"><span>اختر مدن خطوط السير</span></div><div class="pk">'+Object.keys(WXC).map(n=>'<label><input type="checkbox" value="'+n+'"'+(sel.includes(n)?' checked':'')+'>'+n+'</label>').join('')+'</div><button data-wx="save">حفظ</button> <button class="sec" data-wx="cancel">إلغاء</button>';
 }
-async function wxRun(force){const el=document.getElementById('wx');if(!el)return;if(force)el.querySelector('.h')&&(el.querySelector('.h').insertAdjacentHTML('afterend','<div class="note">جاري التحديث…</div>'));wxShow(await wxLoad(force))}
+async function wxRun(force){const el=document.getElementById('wx');if(!el)return;if(force)el.querySelector('.h')&&(el.querySelector('.h').insertAdjacentHTML('afterend','<div class="note">جاري التحديث…</div>'));const o=await wxLoad(force);if(o)WXF=o;wxShow(o);wxMark()}
+// ===== ربط عنوان العميل بالمحافظة =====
+// لكل مدينة طقس: الأسماء التي قد تُكتب في العنوان. أضف أي منطقة ناقصة هنا
+const WXA={'الجيزة':'أكتوبر|الشيخ زايد|الهرم|فيصل|الدقي|إمبابة','القاهرة':'مدينة نصر|المعادي|حلوان|مصر الجديدة|التجمع','الإسكندرية':'برج العرب','طنطا':'الغربية|المحلة','المنصورة':'الدقهلية','الزقازيق':'الشرقية|العاشر من رمضان','القليوبية':'شبرا الخيمة|العبور|بنها|قليوب','المنوفية':'شبين الكوم|السادات|قويسنا','البحيرة':'دمنهور','الغردقة':'البحر الأحمر','العريش':'شمال سيناء','الطور':'جنوب سيناء|شرم الشيخ','مطروح':'مرسى مطروح','الوادي الجديد':'الخارجة'};
+const wxNz=t=>String(t||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+let WXRX=null;
+function wxGov(addr){
+ if(!WXRX)WXRX=Object.keys(WXC).map(c=>[c,new RegExp('(^|[^ء-ي])[وب]?(?:'+wxNz(c+(WXA[c]?'|'+WXA[c]:''))+')(?![ء-ي])','g')]);
+ const t=wxNz(addr);let best='',at=-1;
+ // المحافظة تُكتب غالباً في آخر العنوان، فنأخذ آخر تطابق
+ WXRX.forEach(([c,r])=>{r.lastIndex=0;let m;while(m=r.exec(t))if(m.index>at){at=m.index;best=c}});
+ return best}
+const wxOpen=o=>!o.cancelled_at&&!o.client_pickup&&['review','approved','ready','out'].includes(o.status);
+const wxNames=()=>[...new Set(wxSel().concat(ORD.filter(wxOpen).map(o=>wxGov(o.customer_address)).filter(Boolean)))];
+const wxHTML=o=>{if(!ME||!WXR.includes(ME.role)||!wxOpen(o))return '';const g=wxGov(o.customer_address);return g?'<small class="wxo" data-g="'+g+'" hidden></small>':''};
+let WXF=null,WXK='',WXT=0;
+function wxMark(){document.querySelectorAll('.wxo').forEach(e=>{const x=WXF&&WXF.c.find(y=>y.n==e.dataset.g),t=x&&x.a.f.length?'طقس غدا في '+x.n+': '+x.a.f.map(y=>y.t).join(' • '):'';
+ if(e.textContent!=t)e.textContent=t;if(e.hidden!=!t)e.hidden=!t})}
+function wxSync(){clearTimeout(WXT);WXT=setTimeout(()=>{const el=document.getElementById('wx');if(!el||el.hidden)return;const k=wxNames().join('|');if(k!=WXK&&!el.querySelector('.pk')){WXK=k;wxRun(false)}wxMark()},400)}
 function wxInit(){
  let el=document.getElementById('wx');
  if(!ME||!WXR.includes(ME.role)){if(el)el.hidden=true;return}
+ if(!WXT){new MutationObserver(wxSync).observe(document.getElementById('panel'),{childList:true,subtree:true});WXT=1}
  if(!el){el=document.createElement('div');el.id='wx';const pn=document.getElementById('panel');pn.parentNode.insertBefore(el,pn);
   el.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.classList.contains('h')){e.preventDefault();e.target.click()}});
   el.addEventListener('click',e=>{const b=e.target.closest('[data-wx]');if(!b)return;const a=b.dataset.wx;
@@ -1974,7 +1994,7 @@ function stepsHTML(o){
  return '<ol class="stp" aria-label="مراحل الأوردر">'+L.map(([n,t],i)=>'<li class="'+(i<c?'dn':i==c?'cu'+(bad?' bad':''):'')+'"'+(i==c?' aria-current="step"':'')+'><i>'+sIc(i<c?'ok':i==c&&bad?'no':n)+'</i><b>'+t+'</b></li>').join('')+'</ol>'}
 function card(o){const s=CX(o)?['ملغي','x']:HOLD(o)&&o.status=='review'&&!QH(o)?['مراجعة بعد التعديل','w']:stOf(o);
  const L=lateInfo(o);
- return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}${NO(o)?'رقم '+NO(o):'#'+o.id} — ${esc(o.customer_name)}</b><span>${RO(o)?'<span class="bd w">↩ مرتجع</span> ':''}${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">'+(SP(o)?'مستلزمات':'بيع مباشر')+'</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&EDV(o).length?(EDV(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${isRest(o)?'<span class="bd dsb">شحنة استكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div><div class="ob"><div class="oi">${rsHTML(o)}${ppHTML(o)}${shwHTML(o)}${isRest(o)?'<small class="rsl">↪ '+esc(String(o.notes).split('\n')[0].replace('شحنة استكمال','استكمال'))+'</small>':''}${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}${NO(o)?'<small>ترتيب يوم '+fmt(NOD(o))+' • الرقم العام #'+o.id+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>'+(DL(o).length>1?'مندوبو التسليم: ':'مندوب التسليم: ')+esc(dTxt(o))+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}</div>${stepsHTML(o)}<div class="acts">${acts(o,false)}</div></div></div>`}
+ return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}${NO(o)?'رقم '+NO(o):'#'+o.id} — ${esc(o.customer_name)}</b><span>${RO(o)?'<span class="bd w">↩ مرتجع</span> ':''}${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">'+(SP(o)?'مستلزمات':'بيع مباشر')+'</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&EDV(o).length?(EDV(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${isRest(o)?'<span class="bd dsb">شحنة استكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div><div class="ob"><div class="oi">${wxHTML(o)}${rsHTML(o)}${ppHTML(o)}${shwHTML(o)}${isRest(o)?'<small class="rsl">↪ '+esc(String(o.notes).split('\n')[0].replace('شحنة استكمال','استكمال'))+'</small>':''}${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}${NO(o)?'<small>ترتيب يوم '+fmt(NOD(o))+' • الرقم العام #'+o.id+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>'+(DL(o).length>1?'مندوبو التسليم: ':'مندوب التسليم: ')+esc(dTxt(o))+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}</div>${stepsHTML(o)}<div class="acts">${acts(o,false)}</div></div></div>`}
 function paint(){
  const adm=ME.role=='admin';
  $('#who').textContent=(ME.full_name||'')+' — '+(adm?'أدمن':OPS()?'مسئول عمليات '+((WHS.find(x=>x.id==ME.warehouse_id)||{}).name||''):RN[R]);
