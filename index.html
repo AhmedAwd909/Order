@@ -465,6 +465,9 @@ input,textarea,select{transition:border-color .2s ease,box-shadow .2s ease,backg
 }
 @keyframes fdin{from{opacity:0}}
 @keyframes popin{from{opacity:0;translate:0 10px;scale:.98}}
+#rdy .shwl{display:flex;align-items:center;gap:8px;margin:10px 0;font-weight:700;cursor:pointer}
+#rdy .shwl input{width:20px;height:20px;flex:none;margin:0}
+#rdy .bx:has(#shw:checked) .shi .w{display:none}
 #htip{position:fixed;z-index:90;background:#111;color:#fff;font-size:13px;padding:4px 10px;border-radius:6px;white-space:nowrap;pointer-events:none}
 </style>
 <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
@@ -1205,7 +1208,7 @@ $('#okd').addEventListener('change',e=>{if(e.target.value!='supplies')return;
 document.addEventListener('change',e=>{if(e.target.id!='spk'||e.target.value=='supplies')return;
  SUP=false;const k=$('#okd');k.value=e.target.value;k.dispatchEvent(new Event('change'));paint();window.scrollTo(0,0)});
 function kindSet(v){$('#okd').value=v||'work';kindSync()}
-$('#okd').addEventListener('change',()=>{kindSync();
+$('#okd').addEventListener('change',()=>{kindSync();pkSync();
  // الرجوع إلى أمر تشغيل: اسم المخزن الحر لا يصلح، فيُمسح ليُختار من القائمة
  if(!isD()&&!WHS.some(x=>x.active&&!x.is_direct&&nz(x.name)===nz($('#lp').value))){$('#lp').value='';sync()}});
 // لم يتم التسليم: يبقى الأوردر «خرج للتسليم» مع آخر سبب حتى يُسلَّم
@@ -1218,7 +1221,9 @@ const dlMsg=o=>RT(o)?'↩ تسليم غير كامل لأوردر '+NB(o)+' — 
 const stOf=o=>FL(o)?['لم يتم التسليم','b']:RT(o)?['تسليم غير كامل','w']:IQ(o)&&o.status=='review'?['للعرض على الإدارة','w']:RO(o)&&ROST[o.status]?ROST[o.status]:PK(o)&&o.status=='delivered'?['تم التحميل بسيارة العميل','']:ST[o.status];
 function pkSync(){const on=$('#cpk').checked,f=$('#frt'),q=[...document.querySelectorAll('input[name=fq]')];
  if(on&&!f.disabled){f.dataset.keep=JSON.stringify([f.value,q.map(c=>c.checked)]);f.value='';q.forEach(c=>c.checked=false)}
- f.disabled=on;q.forEach(c=>c.disabled=on);$('#frb').classList.toggle('nofr',on)}
+ f.disabled=on;q.forEach(c=>c.disabled=on);$('#frb').classList.toggle('nofr',on);
+ // مرتجع بسيارة العميل: لا يُكتب عنوان
+ const a=$('#cadr'),na=on&&isR();if(na)a.value='';a.disabled=na;a.placeholder=na?'لا يلزم عنوان — بسيارة العميل':''}
 $('#cpk').addEventListener('change',()=>{const f=$('#frt');pkSync();
  if(!$('#cpk').checked&&f.dataset.keep){const [v,k]=JSON.parse(f.dataset.keep);f.value=v;document.querySelectorAll('input[name=fq]').forEach((c,i)=>c.checked=k[i]);delete f.dataset.keep}});
 function dnoSet(o){[[sheet,o&&DS(o)?'رقم البيع المباشر':'رقم الأوردر','daily'],[cutS,'رقم أمر القص','cut']].forEach(([el,t,k])=>{const n=o&&o[k+'_no'];el.querySelector('.dno').innerHTML=n?'<span>'+t+'</span><b>'+n+'</b><span>'+fmt(o[k+'_on'])+'</span>':''})}
@@ -1284,16 +1289,21 @@ async function askShort(id,fac){
  const data=cut?(rows||[]).map(x=>({...x,id:x.pos})):rows||[];
  if(error||!data.length){say('تعذر تحميل أصناف '+(cut?'أمر القص':'الأوردر')+(error?': '+error.message:''));return}
  const bx=$('#rdy .bx');if(!bx)return;
- bx.innerHTML='<h2>'+(fac?'ما الأصناف الناقصة '+(cut?FC:FT)+'؟':'ما الأصناف الناقصة؟')+'</h2><p>اختر كل صنف ناقص واكتب الكمية الناقصة والسبب. يصل ذلك إلى مندوب البيع'+(fac?' ليبلغ العميل':'')+' ويُكتب على الأوردر.</p>'+data.map(x=>'<div class="shi" data-i="'+esc(x.id)+'" data-q="'+esc(x.qty)+'"><label><input type="checkbox">'+esc(x.name)+'<span>المطلوب: '+esc((x.qty==null?'—':q3(x.qty))+' '+(x.unit||''))+'</span></label><div class="in" hidden><input class="q" inputmode="decimal" placeholder="الكمية الناقصة"><input class="w" maxlength="300" placeholder="سبب النقص"></div></div>').join('')+'<textarea id="shn" maxlength="'+(fac?950:1000)+'" placeholder="ملاحظات (اختياري)"></textarea><div class="acts"><button data-a="shsend" data-id="'+id+'"'+(fac?' data-f="'+(cut?'cut':'load')+'"':'')+'>إرسال إلى مندوب البيع</button><button class="sec" data-a="rdyx">تراجع</button></div>'}
+ bx.innerHTML='<h2>'+(fac?'ما الأصناف الناقصة '+(cut?FC:FT)+'؟':'ما الأصناف الناقصة؟')+'</h2><p>اختر كل صنف ناقص واكتب الكمية الناقصة والسبب. يصل ذلك إلى مندوب البيع'+(fac?' ليبلغ العميل':'')+' ويُكتب على الأوردر.</p>'+data.map(x=>'<div class="shi" data-i="'+esc(x.id)+'" data-q="'+esc(x.qty)+'"><label><input type="checkbox">'+esc(x.name)+'<span>المطلوب: '+esc((x.qty==null?'—':q3(x.qty))+' '+(x.unit||''))+'</span></label><div class="in" hidden><input class="q" inputmode="decimal" placeholder="الكمية الناقصة"><input class="w" maxlength="300" placeholder="سبب النقص"></div></div>').join('')+(cut?'<label class="shwl"><input type="checkbox" id="shw">انتهاء وردية — يُستكمل في الوردية التالية</label>':'')+'<textarea id="shn" maxlength="'+(fac?950:1000)+'" placeholder="ملاحظات (اختياري)"></textarea><div class="acts"><button data-a="shsend" data-id="'+id+'"'+(fac?' data-f="'+(cut?'cut':'load')+'"':'')+'>إرسال إلى مندوب البيع</button><button class="sec" data-a="rdyx">تراجع</button></div>'}
 document.addEventListener('change',e=>{const b=e.target.closest&&e.target.closest('.shi');if(b&&e.target.type=='checkbox'){b.querySelector('.in').hidden=!e.target.checked;if(e.target.checked)b.querySelector('.q').focus()}});
-async function sendShort(id,btn){if(RDB)return;const items=[];
+async function sendShort(id,btn){if(RDB)return;const items=[],sh=btn.dataset.f=='cut'&&!!($('#shw')||{}).checked;
  for(const b of document.querySelectorAll('#rdy .shi')){if(!b.querySelector('label input').checked)continue;
   const q=b.querySelector('.q'),w=b.querySelector('.w'),n=nu(q.value),m=+b.dataset.q;
   if(!(+n>0)){say('اكتب الكمية الناقصة');q.focus();return}
   if(m>0&&+n>m){say('الكمية الناقصة أكبر من المطلوب ('+q3(m)+')');q.focus();return}
-  if(!w.value.trim()){say('اكتب سبب النقص');w.focus();return}
+  if(!sh&&!w.value.trim()){say('اكتب سبب النقص');w.focus();return}
   items.push({id:b.dataset.i,missing:n,reason:w.value.trim()})}
- if(!items.length){say('اختر الصنف الناقص أولاً');return}
+ if(!sh&&!items.length){say('اختر الصنف الناقص أولاً');return}
+ if(sh){RDB=true;btn.disabled=true;say('جارٍ الإرسال…');let er;
+  try{({error:er}=await db.rpc('report_shift_end',{p_id:id,p_items:items,p_note:$('#shn').value.trim()}))}catch(e){er=e}
+  RDB=false;btn.disabled=false;
+  if(er){say(er.code=='PGRST202'?'شغّل ملف shift-end.sql في Supabase أولاً':'تعذر الإرسال: '+er.message);return}
+  rdyX();closeO();await load();say('تم تسجيل انتهاء الوردية — يُستكمل الأوردر '+NI(id)+' في الوردية التالية ✓');return}
  const cut=btn.dataset.f=='cut',nt=$('#shn').value.trim(),note=btn.dataset.f?(cut?FC:FT)+(nt?' — '+nt:''):nt;
  RDB=true;btn.disabled=true;say('جارٍ الإرسال…');let error;
  try{({error}=await db.rpc(cut?'report_cut_shortage':'report_shortage',{p_id:id,p_items:items,p_note:note}))}catch(e){error=e}
@@ -1438,7 +1448,8 @@ const SEL='id,customer_name,customer_address,status,needs_cut,cut_done,driver_na
 let HASC=true,HASE=true,HASR=true,HASP=true,HASF=true,HASD=true,HASN=true,HASS=true,HASQ=true,HAST=true,HASI=true,HASRT=true; // HASI: عمود أمر الاستفسار في inquiry-order.sql؛ HAST: عمود المرتجع في route-delivery.sql؛ HASQ: أعمدة استكمال الباقي في factory-shortage.sql
  // HASN: ملف delivery-failed.sql؛ HASP: ملف daily-number-client-pickup.sql
 const CXDAYS=7,XDAYS=30; // XDAYS: مدة تابات «معدلة» و«بسيارة العميل» و«مرفوضة»
-const sel=()=>'notes,'+(HASRT?'is_return,':'')+(['admin','rep','accountant'].includes(ME.role)?SEL:SEL.replace('reviewer_name,',''))+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'')+(HASP?',client_pickup,daily_no,daily_on':'')+(HASF?',cut_no,cut_on':'')+(HASD?',customer_code,order_kind,ext_warehouse':'')+(HASN?',fail_reason,failed_at,failed_by_name':'')+(HASS?',shortages':'')+(HASQ?',rest,rest_at':'')+(HAST?',delivery_returns':'')+(HASI?',is_inquiry,inquiry_ok_at':'');
+let HASW=true;
+const sel=()=>(HASW?'shift_end,':'')+'notes,'+(HASRT?'is_return,':'')+(['admin','rep','accountant'].includes(ME.role)?SEL:SEL.replace('reviewer_name,',''))+(HASC?',cancelled_at,cancelled_by,cancelled_by_name,cancel_reason':'')+(HASE?',edits':'')+(HASR?',recheck':'')+(HASP?',client_pickup,daily_no,daily_on':'')+(HASF?',cut_no,cut_on':'')+(HASD?',customer_code,order_kind,ext_warehouse':'')+(HASN?',fail_reason,failed_at,failed_by_name':'')+(HASS?',shortages':'')+(HASQ?',rest,rest_at':'')+(HAST?',delivery_returns':'')+(HASI?',is_inquiry,inquiry_ok_at':'');
 // قائمة خط السير: الموظفون المفعّلون بدور «مندوب تسليم» (ملف delivery-drivers.sql)؛ قبل تشغيله تبقى القائمة القديمة، ولو القائمة فارغة تبقى الكتابة اليدوية
 let HASV=true,HASU=true;
 async function loadDrv(){
@@ -1501,6 +1512,7 @@ async function load(auto){
  if(error&&HASN&&/fail_reason|failed_/i.test(error.message||'')){HASN=false;return load(auto)}
  if(error&&HASD&&/customer_code|order_kind|ext_warehouse/i.test(error.message||'')){HASD=false;return load(auto)}
  if(error&&HASF&&/cut_no|cut_on/i.test(error.message||'')){HASF=false;return load(auto)}
+ if(error&&HASW&&/shift_end/i.test(error.message||'')){HASW=false;return load(auto)}
  if(error&&HASP&&/client_pickup|daily_no|daily_on/i.test(error.message||'')){HASP=false;return load(auto)}
  if(error&&HASR&&/recheck/i.test(error.message||'')){HASR=false;return load(auto)}
  if(error&&HASE&&/edits/i.test(error.message||'')){HASE=false;return load(auto)}
@@ -1799,9 +1811,9 @@ function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-i
  if(R=='wh'&&RS(o)=='cut'&&['ready','out','delivered'].includes(o.status))h+=b('restship','تم شحن الباقي');
  if(R=='wh'&&o.status=='approved'){
   if(REJ==o.id)h+='<div class="rjbox"><textarea class="rjt" data-id="'+o.id+'" rows="3" placeholder="اكتب سبب الرفض (مطلوب)">'+esc(REJTXT)+'</textarea>'+b('rejgo','تأكيد الرفض','rj')+b('rejcancel','إلغاء','sec')+'</div>';
-  else h+=((o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>':b('ready','موافقة'))+b('reject','رفض','rj')}
+  else h+=((o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>'+b('reject','رفض','rj'):b('ready',RO(o)?'تم استلام المرتجع':'جاهز للشحن'))}
  if(R=='route'&&o.status=='approved')h+='<span class="bd">قيد التجهيز</span>';
- if(R=='route'&&o.status=='ready'&&!inSheet){const tm=dayKey(dayStart(-1));h+=`<div class="mdb"><div class="mdr">${drvIn(o.id)}</div><div class="mdx" id="mdx${o.id}" hidden><button type="button" class="sec" data-a="madd" data-id="${o.id}">+ إضافة مندوب آخر</button></div><label class="mdl"><input type="checkbox" id="md${o.id}">تحميل الأوردر على أكثر من مندوب</label><div class="mdf"><span class="dw"><input id="dt${o.id}" type="text" class="dti" readonly inputmode="none" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-label="يوم التسليم" value="${tm}"><span class="dv" id="dtw${o.id}">${fmt(tm)}</span></span><span class="bd" id="dtv${o.id}">${dayFmt(tm)}</span>${b('dispatch','إرسال للتسليم')}</div></div>`}
+ if(R=='route'&&o.status=='ready'&&!inSheet){const tm=dayKey(dayStart(-1));h+=`<div class="mdb"><div class="mdr">${drvIn(o.id)}</div><div class="mdx" id="mdx${o.id}" hidden><button type="button" class="sec" data-a="madd" data-id="${o.id}">+ إضافة مندوب آخر</button></div><label class="mdl"><input type="checkbox" id="md${o.id}">تحميل الأوردر على أكثر من مندوب</label><div class="mdf"><span class="dw"><input id="dt${o.id}" type="text" class="dti" readonly inputmode="none" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-label="يوم التسليم" value="${tm}"><span class="dv" id="dtw${o.id}">${fmt(tm)}</span></span><span class="bd" id="dtv${o.id}">${dayFmt(tm)}</span>${b('dispatch',RO(o)?'إرسال للاستلام':'إرسال للتسليم')}</div></div>`}
  if((R=='drv'||R=='route')&&o.status=='out'){
   if((R=='route'||HASN)&&NDL==o.id)h+='<div class="rjbox"><textarea class="rjt" data-id="'+o.id+'" rows="3" placeholder="'+(R=='route'?'اكتب سبب عدم الاستلام (مطلوب)':'اكتب سبب عدم التسليم (مطلوب)')+'">'+esc(REJTXT)+'</textarea>'+b('failgo',R=='route'?'تأكيد عدم الاستلام':'تأكيد عدم التسليم','rj')+b('failback','تراجع','sec')+'</div>';
   else h+=b('deliver',R=='route'?'تم الاستلام':RO(o)?'تم التحميل من العميل':'تم التسليم')+(R=='route'||HASN?b('fail',R=='route'?'لم يتم الاستلام':RO(o)?'لم يتم التحميل':'لم يتم التسليم','rj'):'')}
@@ -1833,7 +1845,7 @@ function stepsHTML(o){
  return '<ol class="stp" aria-label="مراحل الأوردر">'+L.map(([n,t],i)=>'<li class="'+(i<c?'dn':i==c?'cu'+(bad?' bad':''):'')+'"'+(i==c?' aria-current="step"':'')+'><i>'+sIc(i<c?'ok':i==c&&bad?'no':n)+'</i><b>'+t+'</b></li>').join('')+'</ol>'}
 function card(o){const s=CX(o)?['ملغي','x']:HOLD(o)&&o.status=='review'?['مراجعة بعد التعديل','w']:stOf(o);
  const L=lateInfo(o);
- return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}${NO(o)?'رقم '+NO(o):'#'+o.id} — ${esc(o.customer_name)}</b><span>${RO(o)?'<span class="bd w">↩ مرتجع</span> ':''}${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">'+(SP(o)?'مستلزمات':'بيع مباشر')+'</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&ED(o).length?(ED(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${isRest(o)?'<span class="bd dsb">شحنة استكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div><div class="ob"><div class="oi">${isRest(o)?'<small class="rsl">↪ '+esc(String(o.notes).split('\n')[0].replace('شحنة استكمال','استكمال'))+'</small>':''}${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}${NO(o)?'<small>ترتيب يوم '+fmt(NOD(o))+' • الرقم العام #'+o.id+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>'+(DL(o).length>1?'مندوبو التسليم: ':'مندوب التسليم: ')+esc(dTxt(o))+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}</div>${stepsHTML(o)}<div class="acts">${acts(o,false)}</div></div></div>`}
+ return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}${NO(o)?'رقم '+NO(o):'#'+o.id} — ${esc(o.customer_name)}</b><span>${RO(o)?'<span class="bd w">↩ مرتجع</span> ':''}${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">'+(SP(o)?'مستلزمات':'بيع مباشر')+'</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&ED(o).length?(ED(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${isRest(o)?'<span class="bd dsb">شحنة استكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div><div class="ob"><div class="oi">${shwHTML(o)}${isRest(o)?'<small class="rsl">↪ '+esc(String(o.notes).split('\n')[0].replace('شحنة استكمال','استكمال'))+'</small>':''}${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}${NO(o)?'<small>ترتيب يوم '+fmt(NOD(o))+' • الرقم العام #'+o.id+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>'+(DL(o).length>1?'مندوبو التسليم: ':'مندوب التسليم: ')+esc(dTxt(o))+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}</div>${stepsHTML(o)}<div class="acts">${acts(o,false)}</div></div></div>`}
 function paint(){
  const adm=ME.role=='admin';
  $('#who').textContent=(ME.full_name||'')+' — '+(adm?'أدمن':OPS()?'مسئول عمليات '+((WHS.find(x=>x.id==ME.warehouse_id)||{}).name||''):RN[R]);
@@ -1925,6 +1937,9 @@ const TMSG={
  fac:o=>RS(o)=='wait'&&o.cut_done?rMsg(o):'أمر قص جديد للأوردر '+NB(o)+' — '+o.customer_name,
  route:o=>'أوردر '+NB(o)+' جاهز للشحن، حدّد مندوب التسليم — '+o.customer_name,
  drv:o=>'أوردر '+NB(o)+' للتسليم — '+o.customer_name+(o.customer_address?' ('+o.customer_address+')':'')};
+const shwHTML=o=>{const w=o.shift_end;if(!w||o.cut_done||CX(o)||o.status!='approved')return '';
+ const l=(w.items||[]).map(x=>x.name+' — باقي '+x.missing+' '+(x.unit||'')).join(' • ');
+ return '<small class="rsl">⏱ انتهت الوردية — يُستكمل في الوردية التالية'+(l?'<br>'+esc(l):'')+(w.note?'<br>ملاحظات: '+esc(w.note):'')+'</small>'};
 const isRest=o=>String(o.notes||'').startsWith('شحنة استكمال');
 const sigOf=o=>o.status+'|'+(o.cut_done?1:0)+(CX(o)?'|x':'')+(o.failed_at?'|f'+(+new Date(o.failed_at)):'')+(SHL(o).length?'|s'+SHL(o).length+(SHL(o).slice(-1)[0].ok_by?'.1':''):'')+(RS(o)?'|q'+{wait:1,cut:2,done:3,split:2}[RS(o)]:'')+(ED(o).length?'|e'+ED(o).length:'');
 const sBase=s=>s.replace(/(\|f\d+)?(\|s[\d.]+)?(\|q\d)?(\|e\d+)?$/,''),sEd=s=>+((/\|e(\d+)$/.exec(s)||[])[1]||0);
