@@ -1,4 +1,4 @@
-const C = "tiba-v88",
+const C = "tiba-v83",
   A = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -54,7 +54,7 @@ self.addEventListener("push", (e) => {
     d = e.data.json();
   } catch (x) {}
   e.waitUntil(
-    self.registration.showNotification(d.title || "طقس غدا", {
+    self.registration.showNotification(d.title || "طقس بكرة", {
       body: d.body || "",
       icon: "icon-192.png",
       badge: "icon-192.png",
