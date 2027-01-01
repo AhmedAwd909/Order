@@ -1281,7 +1281,7 @@ const RT=o=>{const r=o.delivery_returns;return o.status=='delivered'&&!CX(o)&&r&
 const rtI=x=>x.name+': مرتجع '+q3(x.returned)+(x.unit?' '+x.unit:'')+(x.qty!=null&&x.qty!==''?' من '+q3(x.qty):'')+' — السبب: '+x.reason;
 const rtHTML=o=>{const r=RT(o);return r?'<small class="shc">↩ تسليم غير كامل — '+esc(r.items.map(rtI).join(' • '))+'</small><small>'+esc((r.by?r.by+' — ':'')+eWhen(r))+'</small>':''};
 const dlMsg=o=>RT(o)?'↩ تسليم غير كامل لأوردر '+NB(o)+' — '+o.customer_name+' — '+RT(o).items.map(rtI).join(' • '):'تم تسليم أوردر '+NB(o)+' — '+o.customer_name;
-const stOf=o=>FL(o)?['لم يتم التسليم','b']:RT(o)?['تسليم غير كامل','w']:IQ(o)&&o.status=='review'?['للعرض على الإدارة','w']:RO(o)&&ROST[o.status]?ROST[o.status]:PK(o)&&o.status=='delivered'?['تم التحميل بسيارة العميل','']:o.status=='approved'&&(o.needs_cut&&o.cut_done||isRest(o))?['تم القص','']:ST[o.status];
+const stOf=o=>FL(o)?['لم يتم التسليم','b']:RT(o)?['تسليم غير كامل','w']:IQ(o)&&o.status=='review'?['للعرض على الإدارة','w']:RO(o)&&ROST[o.status]?ROST[o.status]:PK(o)&&!RO(o)&&o.status=='ready'?['جاهز للتسليم','']:PK(o)&&o.status=='delivered'?[RO(o)?'تم استلام المرتجع':'تم التسليم','']:o.status=='approved'&&(o.needs_cut&&o.cut_done||isRest(o))?['تم القص','']:ST[o.status];
 function pkSync(){const on=$('#cpk').checked,f=$('#frt'),q=[...document.querySelectorAll('input[name=fq]')];
  if(on&&!f.disabled){f.dataset.keep=JSON.stringify([f.value,q.map(c=>c.checked)]);f.value='';q.forEach(c=>c.checked=false)}
  f.disabled=on;q.forEach(c=>c.disabled=on);$('#frb').classList.toggle('nofr',on);
@@ -2018,7 +2018,7 @@ function cMsg(o){
  if(q=='wait'||(q=='cut'&&!cut))I=[...I,...rL(o).items.filter(x=>!I.some(y=>nz(y.name)==nz(x.name)))];
  const n='الأوردر الخاص بك رقم '+(o.daily_no?o.daily_no+(o.daily_on&&o.status!='out'?' بتاريخ '+fmt(o.daily_on):''):o.id),t=etaTxt(o.eta);
  let m=cut?'تم قص '+n+(I.length||(s=='old'&&!['cut','done'].includes(q))?'':' بالكامل')
-  :o.status=='ready'?n+' جاهز للشحن':'استعد لاستلام '+n+(t?' '+t:'')+(DL(o).length>1?' مع المندوبين: '+DL(o).map(d=>d.name).join(DSEP):' مع المندوب '+o.driver_name);
+  :o.status=='ready'?n+(PK(o)?' جاهز للاستلام':' جاهز للشحن'):'استعد لاستلام '+n+(t?' '+t:'')+(DL(o).length>1?' مع المندوبين: '+DL(o).map(d=>d.name).join(DSEP):' مع المندوب '+o.driver_name);
  m+=I.length?(cut&&!fc?'، وتنقصه الكميات التالية:':'، ما عدا الكميات الناقصة التالية:')+'\n'+I.map(x=>'- '+x.name+': '+q3(x.missing)+(x.unit?' '+x.unit:'')).join('\n')+(q=='wait'?'\nوجارٍ استكمال الباقي.':q=='cut'&&!cut?'\nوتم قص الباقي وجارٍ تجهيزه للشحن.':q=='split'?'\nوالباقي يصلكم في شحنة منفصلة.':''):'.';
  if(o.status=='out'&&o.driver_phone)m+=DL(o).length>1?'\nأرقام المندوبين:\n'+DL(o).map(d=>'- '+d.name+': '+d.phone).join('\n'):'\nرقم المندوب: '+o.driver_phone;
  return 'عميلنا العزيز،\n'+m+'\n\nطيبة جروب'}
@@ -2100,7 +2100,8 @@ function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-i
  if(R=='wh'&&RS(o)=='cut'&&['ready','out','delivered'].includes(o.status))h+=b('restship','تم شحن الباقي');
  if(R=='wh'&&o.status=='approved'){
   if(REJ==o.id)h+='<div class="rjbox"><textarea class="rjt" data-id="'+o.id+'" rows="3" placeholder="اكتب سبب الرفض (مطلوب)">'+esc(REJTXT)+'</textarea>'+b('rejgo','تأكيد الرفض','rj')+b('rejcancel','إلغاء','sec')+'</div>';
-  else h+=((o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>':b('ready',RO(o)?'تم استلام المرتجع':'جاهز للشحن'))}
+  else h+=((o.needs_cut&&!o.cut_done)?'<span class="bd w">في انتظار المصنع</span>':b('ready',RO(o)?'تم استلام المرتجع':PK(o)?'جاهز للتسليم':'جاهز للشحن'))}
+ if(R=='wh'&&PK(o)&&!RO(o)&&o.status=='ready')h+=b('deliver','تم التسليم');
  if(R=='route'&&o.status=='approved')h+='<span class="bd">قيد التجهيز</span>';
  if(R=='route'&&o.status=='ready'&&!inSheet){const tm=dayKey(dayStart(-1));h+=`<div class="mdb"><div class="mdr">${drvIn(o.id)}</div><div class="mdx" id="mdx${o.id}" hidden><button type="button" class="sec" data-a="madd" data-id="${o.id}">+ إضافة مندوب آخر</button></div><label class="mdl"><input type="checkbox" id="md${o.id}">تحميل الأوردر على أكثر من مندوب</label><div class="mdf"><span class="dw"><input id="dt${o.id}" type="text" class="dti" readonly inputmode="none" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-label="يوم التسليم" value="${tm}"><span class="dv" id="dtw${o.id}">${fmt(tm)}</span></span><span class="bd" id="dtv${o.id}">${dayFmt(tm)}</span>${PPB(o)&&!PPL(o)?'<span class="bd w">⚠ موعد الخروج '+dmy(o.postpone.until)+'</span> ':''}${PPL(o)?'<span class="bd w">مؤجل حتى '+dmy(o.postpone.until)+'</span>':b('dispatch',RO(o)?'إرسال للاستلام':'إرسال للتسليم')}</div></div>`}
  if((R=='drv'||R=='route')&&o.status=='out'){
@@ -2115,26 +2116,23 @@ function lateInfo(o){
  if(DS(o))return null;
  const ms=now-new Date(o.updated_at||o.created_at),D=2*864e5;
  if(o.status=='approved')return ms>D?{who:(o.needs_cut&&!o.cut_done)?'المصنع':'المخزن',ms}:null;
- if(o.status=='ready')return ms>D?{who:'خط السير',ms}:null;
+ if(o.status=='ready')return ms>D?{who:PK(o)?'المخزن':'خط السير',ms}:null;
  return null}
 function durTxt(ms){const m=Math.floor(ms/6e4);if(m<60)return m+' دقيقة';const h=Math.floor(m/60);if(h<48)return h+(h==1?' ساعة':h==2?' ساعتين':h<11?' ساعات':' ساعة');const d=Math.floor(h/24);return d==2?'يومين':d+' أيام'}
-// اسم المحاسب الذي وافق أو رفض: يظهر للمحاسب والمندوب فقط، وغيرهما يرى سبب الرفض بدون الاسم
+// الكارت يعرض سبب الرفض فقط؛ اسم المراجع موجود في زرار i
 function reviewHTML(o){
- if(!['rep','acc'].includes(R))return o.status=='rejected'&&o.reject_reason?'<small class="rvr">سبب الرفض: '+esc(o.reject_reason)+'</small>':'';
- if(!o.reviewer_name||o.status=='review')return '';
- const rej=o.status=='rejected';
- return '<small class="rv">'+(rej?'✖ رفض: ':'✔ وافق: ')+esc(o.reviewer_name)+'</small>'+(rej&&o.reject_reason?'<small class="rvr">سبب الرفض: '+esc(o.reject_reason)+'</small>':'')}
+ return o.status=='rejected'&&o.reject_reason?'<small class="rvr">سبب الرفض: '+esc(o.reject_reason)+'</small>':''}
 /* ===== مراحل الأوردر على الكارت ===== */
 const SI={review:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>',cut:'<circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 17M8 15.5L20 7"/>',wh:'<path d="M3 9l9-5 9 5v11H3zM8 20v-7h8v7"/>',route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 000-6H9a3 3 0 010-6h7"/>',out:'<path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',done:'<path d="M5 12.5l5 5L20 6.5"/>',ok:'<path d="M5 12.5l5 5L20 6.5"/>',no:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const sIc=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SI[k]+'</svg>';
 // القص يظهر فقط لو الأوردر يحتاجه، وسيارة العميل تنتهي عند المخزن، والبيع المباشر ينتهي عند موافقة الديون
 function stepsHTML(o){
- const L=[['review',IQ(o)&&o.status=='review'?'العرض على الإدارة':'مراجعة الديون'],...(DS(o)?[['done','تمت الموافقة']]:[...(o.needs_cut?[['cut','القص']]:[]),['wh','المخزن'],...(PK(o)?[['done',RO(o)?'تم الاستلام':'تم التحميل']]:[['route','خط السير'],['out','في الطريق'],['done',RO(o)?'تم استلام المرتجع':'تم التسليم']])])];
+ const L=[['review',IQ(o)&&o.status=='review'?'العرض على الإدارة':'مراجعة الديون'],...(DS(o)?[['done','تمت الموافقة']]:[...(o.needs_cut?[['cut','القص']]:[]),['wh','المخزن'],...(PK(o)?[['done',RO(o)?'تم الاستلام':'تم التسليم']]:[['route','خط السير'],['out','في الطريق'],['done',RO(o)?'تم استلام المرتجع':'تم التسليم']])])];
  const k={review:'review',rejected:'review',approved:DS(o)?'end':o.needs_cut&&!o.cut_done?'cut':'wh',ready:PK(o)?'done':'route',out:'out',delivered:'end'}[o.status],c=k=='end'?L.length:L.findIndex(x=>x[0]==k),bad=CX(o)||o.status=='rejected'||FL(o);
  return '<ol class="stp" aria-label="مراحل الأوردر">'+L.map(([n,t],i)=>'<li class="'+(i<c?'dn':i==c?'cu'+(bad?' bad':''):'')+'"'+(i==c?' aria-current="step"':'')+'><i>'+sIc(i<c?'ok':i==c&&bad?'no':n)+'</i><b>'+t+'</b></li>').join('')+'</ol>'}
 function card(o){const s=CX(o)?['ملغي','x']:HOLD(o)&&o.status=='review'&&!QH(o)?['مراجعة بعد التعديل','w']:stOf(o);
  const L=lateInfo(o);
- return `<div class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}${NO(o)?'رقم '+NO(o):'#'+o.id} — ${esc(o.customer_name)}</b><span>${RO(o)?'<span class="bd w">↩ مرتجع</span> ':''}${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">'+(SP(o)?'مستلزمات':'بيع مباشر')+'</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&EDV(o).length?(EDV(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${isRest(o)?'<span class="bd dsb">شحنة استكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div><div class="ob"><div class="oi">${wxHTML(o)}${rsHTML(o)}${ppHTML(o)}${shwHTML(o)}${isRest(o)?'<small class="rsl">↪ '+esc(String(o.notes).split('\n')[0].replace('شحنة استكمال','استكمال'))+'</small>':''}${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}${NO(o)?'<small>ترتيب يوم '+fmt(NOD(o))+' • الرقم العام #'+o.id+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on)?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+'</small>':''}${o.driver_name?'<small>'+(DL(o).length>1?'مندوبو التسليم: ':'مندوب التسليم: ')+esc(dTxt(o))+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}</div>${stepsHTML(o)}<div class="acts">${acts(o,false)}</div></div></div>`}
+ return `<div data-oid="${o.id}" class="oc${L?' late':''}${CX(o)?' cx':''}"><div class="tp"><b>${L?'<i class="rd" title="متأخر"></i>':''}#${o.id} — ${esc(o.customer_name)}</b><span>${RO(o)?'<span class="bd w">↩ مرتجع</span> ':''}${IQ(o)?'<span class="bd iqb">أمر استفسار</span> ':''}${DS(o)?'<span class="bd dsb">'+(SP(o)?'مستلزمات':'بيع مباشر')+'</span> ':''}${PK(o)&&o.status!='delivered'?'<span class="bd pkb">🚚 بسيارة العميل</span> ':''}${!CX(o)&&EDV(o).length?(EDV(o).some(e=>e.after_cut)?'<span class="bd ec">تم تعديله بعد القص</span> ':'<span class="bd e">تم تعديله</span> '):''}${RW(o)?'<span class="bd w">في انتظار الاستكمال</span> ':''}${isRest(o)?'<span class="bd dsb">شحنة استكمال</span> ':''}${SHO(o)&&shV(o)&&RS(o)!='done'?'<span class="bd ec">ناقص</span> ':''}<span class="bd ${s[1]}">${s[0]}</span></span></div><div class="ob"><div class="oi">${wxHTML(o)}${rsHTML(o)}${ppHTML(o)}${shwHTML(o)}${isRest(o)?'<small class="rsl">↪ '+esc(String(o.notes).split('\n')[0].replace('شحنة استكمال','استكمال'))+'</small>':''}${L?'<small class="lt">متأخر عند '+L.who+' منذ '+durTxt(L.ms)+'</small>':''}<small>${esc(WN(o))}${o.needs_cut?' • يحتاج قص'+(o.cut_done?' (تم)':''):''}${R!='fac'&&o.customer_address?' • '+esc(o.customer_address):''}</small>${(o.issued_on||o.ship_on||NO(o))?'<small>'+(o.issued_on?'تحرير: '+fmt(o.issued_on):'')+(o.issued_on&&o.ship_on?' • ':'')+(o.ship_on?'خروج: '+fmt(o.ship_on):'')+(NO(o)?' <span class="ocday">رقم اليوم '+NO(o)+(NOD(o)&&NOD(o)!=o.issued_on?' ('+dm(NOD(o))+')':'')+'</span>':'')+'</small>':''}${o.driver_name?'<small>'+(DL(o).length>1?'مندوبو التسليم: ':'مندوب التسليم: ')+esc(dTxt(o))+(o.eta?' — '+esc(o.eta):'')+'</small>':''}${iqHTML(o)}${failHTML(o)}${rtHTML(o)}${shHTML(o)}${rHTML(o)}${reviewHTML(o)}${editHTML(o)}${cancelHTML(o)}</div>${stepsHTML(o)}<div class="acts">${acts(o,false)}</div></div></div>`}
 /* ===== الديون: متابعة استحقاق الشيكات (ملف cheques.sql) ===== */
 let CHQ=false,CHL=[],CHF='open',CHE='',CHB=false;
 const CHFS=[['due','مستحقة الآن',(c,d)=>c.status=='pending'&&d<=0],['week','خلال 7 أيام',(c,d)=>c.status=='pending'&&d>0&&d<=7],['open','كل المنتظرة',c=>c.status=='pending'],['done','محصّلة',c=>c.status=='collected'],['back','مرتدة',c=>c.status=='bounced']];
@@ -2390,7 +2388,7 @@ $('#cfs').onclick=()=>{localStorage.setItem('amr_cfg',JSON.stringify({url:$('#cu
 $('#rcfg').onclick=()=>scr('cfgS');
 /* ===== تنبيهات داخل التطبيق (بدون واتساب) ===== */
 const BASE_TITLE=document.title;
-const TASK={acc:o=>o.status=='review',wh:o=>!DS(o)&&(o.status=='approved'||(RS(o)=='cut'&&!HOLD(o))),fac:o=>!DS(o)&&(o.needs_cut&&!o.cut_done&&['approved','ready'].includes(o.status)||(RS(o)=='wait'&&!!o.cut_done&&!HOLD(o))),route:o=>!DS(o)&&o.status=='ready'&&!PK(o),drv:o=>!DS(o)&&o.status=='out'};
+const TASK={acc:o=>o.status=='review',wh:o=>!DS(o)&&(o.status=='approved'||(PK(o)&&!RO(o)&&o.status=='ready')||(RS(o)=='cut'&&!HOLD(o))),fac:o=>!DS(o)&&(o.needs_cut&&!o.cut_done&&['approved','ready'].includes(o.status)||(RS(o)=='wait'&&!!o.cut_done&&!HOLD(o))),route:o=>!DS(o)&&o.status=='ready'&&!PK(o),drv:o=>!DS(o)&&o.status=='out'};
 const TMSG={
  acc:o=>SP(o)&&!HOLD(o)?'أمر مستلزمات جديد '+NB(o)+' — '+o.customer_name:IQ(o)?'📋 أمر استفسار '+NB(o)+' للعرض على الإدارة — '+o.customer_name:'أوردر '+NB(o)+(HOLD(o)?' تم تعديله ويحتاج موافقتك من جديد — ':' جديد للمراجعة المالية — ')+o.customer_name,
  wh:o=>RS(o)=='cut'?rMsg(o):isRest(o)?'شحنة استكمال '+NB(o)+' جاهزة للتجهيز — '+o.customer_name:'أوردر '+NB(o)+' تمت الموافقة عليه وجاهز للتجهيز — '+o.customer_name+(PK(o)?' — التحميل بسيارة العميل':''),
@@ -2434,7 +2432,7 @@ const cxMsg=o=>'🚫 تم إلغاء أوردر '+NB(o)+' — '+o.customer_name+
 function repMsg(o,old){
  const s=old.split('|')[0],n='أوردر '+NB(o)+' — '+o.customer_name;
  if(o.status==s)return 'تم قص '+n;
- return ({approved:(o.inquiry_ok_at&&s!='approved'&&!ED(o).some(e=>new Date(e.at)>new Date(o.inquiry_ok_at))?'وافقت الإدارة على الاستفسار وتحول إلى أمر تشغيل: ':'تمت الموافقة على ')+n+(o.reviewer_name?' (بواسطة '+o.reviewer_name+')':''),rejected:'تم رفض '+n+(o.reject_reason?' — السبب: '+o.reject_reason:'، راجعه مع الحسابات'),ready:n+' جاهز للشحن'+(shS(o)=='sent'?' ناقصاً بموافقتك':''),
+ return ({approved:(o.inquiry_ok_at&&s!='approved'&&!ED(o).some(e=>new Date(e.at)>new Date(o.inquiry_ok_at))?'وافقت الإدارة على الاستفسار وتحول إلى أمر تشغيل: ':'تمت الموافقة على ')+n+(o.reviewer_name?' (بواسطة '+o.reviewer_name+')':''),rejected:'تم رفض '+n+(o.reject_reason?' — السبب: '+o.reject_reason:'، راجعه مع الحسابات'),ready:n+(PK(o)?' جاهز للتسليم':' جاهز للشحن')+(shS(o)=='sent'?' ناقصاً بموافقتك':''),
   out:'خرج '+n+' للتسليم'+(o.driver_name?(DL(o).length>1?' — المندوبون: ':' — المندوب: ')+dTxt(o)+(o.eta?' — '+o.eta:''):''),
   delivered:PK(o)?'تم تحميل '+n+' بسيارة العميل':RT(o)?dlMsg(o):'تم تسليم '+n})[o.status]||('تحديث على '+n);
 }
@@ -2802,5 +2800,53 @@ upd();
 .oc .tp .bd{font-size:11px;padding:2px 8px}
 }
 </style>
+<style>
+.oc .ocday{font-size:11px;white-space:nowrap;margin-inline-start:6px;padding:0 6px;border:1px solid #8885;border-radius:999px}
+/* موبايل: تصغير أيقونات وأزرار الكارت */
+@media (max-width:520px){
+.oc .stp li{height:19px;gap:5px}
+.oc .stp i{width:15px;height:15px}
+.oc .stp svg{width:8px;height:8px}
+.oc .stp li+li:before{right:6.5px;top:-9.5px;height:19px}
+.oc .stp b{font-size:10px}
+.oc .tp .bd{font-size:10px;padding:1px 7px}
+.oc .acts button:not(.icbtn){font-size:13px;padding:5px 12px;min-height:0}
+.oc .acts button.icbtn{width:26px;height:26px}
+.oc .acts button.icbtn svg{width:14px;height:14px}
+}
+</style>
+<style>
+.oc{position:relative}
+.oc>.lgi{position:absolute;top:-7px;left:-3px;z-index:2;width:22px;height:22px;min-height:0;padding:0;margin:0;border-radius:50%;border:1.5px solid var(--accent);background:var(--tint);color:var(--ttx);font:700 14px/1 serif;cursor:pointer}
+.oc .lgp{margin-top:8px;padding:8px 10px;border:1px solid #8884;border-radius:10px;font-size:13px;line-height:1.9}
+</style>
+<script>
+/* ===== اسم منفذ كل إجراء (ملف order-log.sql) ===== */
+(function(){
+const ACT={created:'سجّل الأوردر',review:'أرسل للمراجعة',approved:'وافق',rejected:'رفض',cut:'أنهى القص',ready:'جهّز من المخزن',out:'خرج للتسليم',delivered:'أكد التحميل / التسليم',cancelled:'ألغى',failed:'سجّل عدم تسليم',postpone:'أجّل الخروج'};
+const cache=new Map();let t=0,err='';
+async function fetchLog(ids){
+ for(let i=0;i<ids.length;i+=80){
+  const part=ids.slice(i,i+80),{data,error}=await db.from('order_log').select('*').in('order_id',part.map(Number)).order('at');
+  if(error){err='شغّل ملف order-log.sql في Supabase أولاً';return}
+  err='';part.forEach(id=>cache.set(id,{at:Date.now(),l:data.filter(x=>String(x.order_id)===id)}));
+ }
+}
+async function paint(){
+ const cards=[...document.querySelectorAll('.oc[data-oid]:not([data-lg])')];if(!cards.length)return;
+ cards.forEach(c=>{c.dataset.lg=1;const b=document.createElement('button');b.type='button';b.className='lgi';b.textContent='i';b.title='مين عمل إيه';c.appendChild(b)});
+}
+new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>paint().catch(e=>console.warn('log',e)),150)}).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('.lgi');if(!b)return;e.stopPropagation();
+ const c=b.parentElement,old=c.querySelector('.lgp');if(old){old.remove();return}
+ const p=document.createElement('div');p.className='lgp';p.textContent='جاري التحميل…';c.appendChild(p);
+ await fetchLog([c.dataset.oid]);
+ const l=(cache.get(c.dataset.oid)||{l:[]}).l;p.textContent='';
+ if(err||!l.length){p.textContent=err||'لا توجد إجراءات مسجلة لهذا الأوردر';return}
+ l.forEach(x=>{const d=document.createElement('div');d.textContent=(ACT[x.action]||x.action)+': '+x.by_name+' — '+new Date(x.at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});p.appendChild(d)});
+},true);
+})();
+</script>
 </body>
 </html>
