@@ -2252,7 +2252,7 @@ const isTon=x=>['طن','ton'].includes(pN(x.unit||''));
 // توحيد أسماء الوحدات
 const uN=u=>{const k=pN(u||'');return k.startsWith('طن')||k=='ton'?'طن':['فرخ','فرخه','افرخ','فروخ','عدد','ورقه','ورق'].includes(k)?'فرخ':['رزمه','رزم'].includes(k)?'رزمه':['بكره','بكر','رول'].includes(k)?'بكره':['كيلو','كجم','kg','ك'].includes(k)?'كيلو':k};
 // رصيد الوحدة التي يُخصم منها السطر
-const avRow=(L,unit)=>L.find(x=>uN(x.unit)==uN(unit))||L.find(isTon)||(L.length==1?L[0]:null);
+const avRow=(L,unit)=>L.find(x=>uN(x.unit)==uN(unit))||L.find(isTon)||L.find(x=>uN(x.unit)=='كيلو')||(L.length==1?L[0]:null);
 // الصنف المطابق في الرصيد: نفس الاسم، أو نفس النوع والجراماج مع أنسب عرض بكرة
 function avFind(name,wh){const k=stNz(name),o=paper(name),L=AVL.filter(x=>!wh||x.warehouse_id==String(wh.id));
  const ex=L.filter(x=>stNz(x.name)==k);if(ex.length)return ex;
@@ -2265,7 +2265,7 @@ function avFind(name,wh){const k=stNz(name),o=paper(name),L=AVL.filter(x=>!wh||x
  // كل وحدات الصنف الأنسب
  return wh&&c.length?c.map(y=>y.x).filter(x=>stNz(x.name)==stNz(c[0].x.name)):c.map(y=>y.x)}
 // تحويل كمية السطر إلى وحدة الرصيد (null = وحدة لا يمكن تحويلها)
-function avQty(x,name,unit,q){if(!isTon(x)){const s=uN(x.unit),v=uN(unit);if(s=='كيلو'&&['رزمه','فرخ'].includes(v)){const o=paper(name),p=paper(x.name),g=o.g??p.g,W=o.W??p.W,L=o.L??p.L;return g==null||W==null?null:q*(v=='رزمه'?500:1)*g*W*L/1e7}
+function avQty(x,name,unit,q){if(!isTon(x)){const s=uN(x.unit),v=uN(unit);if(s=='كيلو'&&v=='طن')return q*1000;if(s=='كيلو'&&['رزمه','فرخ'].includes(v)){const o=paper(name),p=paper(x.name),g=o.g??p.g,W=o.W??p.W,L=o.L??p.L;return g==null||W==null?null:q*(v=='رزمه'?500:1)*g*W*L/1e7}
   if(!['رزمه','فرخ'].includes(s)||!['طن','كيلو'].includes(v))return q;
   // وزن إلى رزمة: وزن الفرخ بالجرام = الطول × العرض × الجرام ÷ 10000، والرزمة 500 فرخ
   const o=paper(name),p=paper(x.name),g=o.g??p.g,W=o.W??p.W,L=o.L??p.L;if(g==null||W==null||!(g*W*L))return null;
@@ -2286,6 +2286,7 @@ function avHint(i){const td=i.closest('td'),tr=i.closest('tr');let h=td.querySel
  // الوحدة رزمة: اعرض المتاح بالرزم بجانب رصيد الوزن
  if(uN(unit)=='رزمه')t='المتاح: '+L.map(x=>{const per=['طن','كيلو'].includes(uN(x.unit))?avQty(x,full,'رزمة',1):null;return(w?'':((WHS.find(y=>String(y.id)==x.warehouse_id)||{}).name||'')+' ')+q3(+x.qty)+' '+(x.unit||'')+(per?' ('+(Math.floor(+x.qty/per*10)/10).toLocaleString('en-US')+' رزمة)':'')}).join('، ');
  if(q&&need==null)t+=paper(full).W==null?' — اكتب المقاس بجانب الصنف، مثل 100*75':(paper(full).g??paper(L[0].name).g)==null?' — اكتب الجراماج، مثل 105جم':' — وحدة غير معروفة (اكتب فرخ أو رزمة أو طن أو كيلو)';
+ else if(q&&uN(R0.unit)=='كيلو'&&uN(unit)!='كيلو')t+=' — المطلوب '+q3(need)+' كيلو';
  else if(q&&isTon(R0)&&uN(unit)!='طن')t+=' — المطلوب '+q3(need)+' طن';
  else if(q&&['رزمه','فرخ'].includes(uN(R0.unit))&&['طن','كيلو'].includes(uN(unit)))t+=' — المطلوب '+q3(need)+' '+R0.unit;
  const low=w&&R0&&(+R0.qty<=0||(need!=null&&need>+R0.qty));
@@ -2792,5 +2793,14 @@ ct.addEventListener('change',later);
 upd();
 })();
 </script>
+<style>
+/* رأس كارت الأوردر في الموبايل: الاسم في سطر واحد، والحالات جنب بعض */
+@media (max-width:520px){
+.oc .tp{flex-wrap:wrap;row-gap:6px}
+.oc .tp>b{flex:0 0 auto;max-width:100%;font-size:15px}
+.oc .tp>span{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-inline-start:auto}
+.oc .tp .bd{font-size:11px;padding:2px 8px}
+}
+</style>
 </body>
 </html>
