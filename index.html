@@ -523,6 +523,12 @@ input,textarea,select{transition:border-color .2s ease,box-shadow .2s ease,backg
 <script>(function(){try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}})()</script>
 <style>.chn{background:#fff;color:#9a330a;border-radius:999px;padding:0 10px;font-size:13px}#chf{margin-bottom:12px}#chf summary{cursor:pointer}.chg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.chg label{display:grid;gap:4px;font-size:13px}</style>
 <style>.miss{outline:2px solid #dc2626!important;outline-offset:-2px;background:#dc262618!important;border-radius:6px}</style>
+<style>*{-webkit-tap-highlight-color:transparent}button:focus:not(:focus-visible),summary:focus:not(:focus-visible),label:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible){outline:none}button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style>
+<style>.gvh{margin:14px 0 8px;padding:6px 12px;border-inline-start:4px solid #e07b18;background:#e07b1818;border-radius:8px;display:flex;justify-content:space-between}</style>
+<style>#att{position:fixed;inset:0;z-index:70;background:#0008;display:flex;align-items:flex-end;justify-content:center}.atb{background:var(--bar);color:var(--fg);width:min(520px,100%);max-height:90vh;overflow:auto;box-sizing:border-box;border-radius:18px 18px 0 0;padding:16px calc(16px) calc(16px + env(safe-area-inset-bottom,0px))}.ath,.atr{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0}#atlink,#atkind,#atother{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 12px;border-radius:999px;border:1px solid #8886;background:transparent;color:inherit}.atup{cursor:pointer;padding:8px 16px;border-radius:999px;background:#0b6e99;color:#fff;font-weight:700}#atloc small{display:block}#atpics{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}#atpics figure{margin:0}#atpics img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}#atpics figcaption{font-size:12px}#atmsg{font-weight:700}</style>
+<style>.stlow{color:#dc2626}#stq,#stw{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:9px 12px;border-radius:999px;border:1px solid #8886;background:var(--bar);color:inherit;margin-bottom:10px}#stf{margin-bottom:10px}</style>
+<style>.avq{display:block;font-size:11px;line-height:1.3;color:#15803d;font-weight:700}.avq.no{color:#dc2626}.sheet.exp .avq,body.exp .avq{display:none}</style>
+<style>.stu{display:flex;justify-content:flex-start;align-items:baseline;gap:10px;padding:6px 0;border-top:1px dashed #8885}.stu span{min-width:56px}.stu b{font-size:19px}</style>
 </head>
 <body>
 <div id="msg"></div>
@@ -1369,7 +1375,7 @@ async function sendShort(id,btn){if(RDB)return;const items=[],sh=btn.dataset.f==
  rdyX();closeO();await load();say('تم تسجيل نقص الأوردر '+NI(id)+' وإرساله إلى مندوب البيع ✓')}
 /* ===== نتيجة التسليم عند خط السير ===== */
 function askDel(id){rdyX();const o=ORD.find(x=>x.id==id)||{id},d=document.createElement('div');d.id='rdy';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
- d.innerHTML='<div class="bx"><h2>هل استلم العميل الأوردر كاملاً؟</h2><p>'+esc(NB(o)+' — '+(o.customer_name||''))+'</p><div class="acts"><button data-a="dlyes" data-id="'+id+'">نعم، تسليم كامل</button><button class="rj" data-a="dlno" data-id="'+id+'">لا، يوجد مرتجع</button></div><div class="acts"><button class="sec" data-a="rdyx">رجوع</button></div></div>';
+ d.innerHTML='<div class="bx"><h2>تأكيد الاستلام</h2><p>'+esc(NB(o)+' — '+(o.customer_name||''))+'</p><div class="acts"><button data-a="dlyes" data-id="'+id+'">تم الاستلام كامل</button><button class="rj" data-a="dlno" data-id="'+id+'">تم الاستلام وهناك مرتجع</button></div><div class="acts"><button class="sec" data-a="rdyx">رجوع</button></div></div>';
  document.body.appendChild(d)}
 // الكمية التي خرجت فعلاً: لو شُحن الأوردر ناقصاً يُطرح الناقص، فلا يُسجَّل مرتجع لم يخرج أصلاً
 function outQty(o,x,all){if(x.qty==null||x.qty==='')return null;let q=+x.qty;
@@ -1382,7 +1388,7 @@ async function askRet(id){const o=ORD.find(x=>x.id==id);if(!o)return;
  if(error||!data||!data.length){say('تعذر تحميل أصناف الأوردر'+(error?': '+error.message:''));return}
  const bx=$('#rdy .bx');if(!bx)return;
  const L=data.map(x=>({...x,q:outQty(o,x,data)})).filter(x=>x.q!==0);
- bx.innerHTML='<h2>ما الأصناف المرتجعة؟</h2><p>'+esc(NB(o)+' — '+o.customer_name)+'</p><p>اختر كل صنف مرتجع واكتب الكمية المرتجعة والسبب.</p>'+L.map(x=>'<div class="shi" data-i="'+esc(x.id)+'" data-q="'+(x.q??'')+'"><label><input type="checkbox">'+esc(x.name)+'<span>خرج: '+esc((x.q==null?'—':q3(x.q))+' '+(x.unit||''))+'</span></label><div class="in" hidden><input class="q" inputmode="decimal" placeholder="الكمية المرتجعة"><input class="w" maxlength="300" placeholder="سبب المرتجع"></div></div>').join('')+'<div class="acts"><button data-a="dlsend" data-id="'+id+'">تسجيل التسليم والمرتجع</button><button class="sec" data-a="rdyx">تراجع</button></div>'}
+ bx.innerHTML='<h2>ما الأصناف المرتجعة؟</h2><p>'+esc(NB(o)+' — '+o.customer_name)+'</p><p>اختر كل صنف مرتجع واكتب الكمية المرتجعة والسبب.</p>'+L.map(x=>'<div class="shi" data-i="'+esc(x.id)+'" data-q="'+(x.q??'')+'"><label><input type="checkbox">'+esc(x.name)+'<span>خرج: '+esc((x.q==null?'—':q3(x.q))+' '+(x.unit||''))+'</span></label><div class="in" hidden><input class="q" inputmode="decimal" placeholder="الكمية المرتجعة"><input class="w" maxlength="300" placeholder="سبب المرتجع"></div></div>').join('')+'<div class="acts"><button data-a="dlsend" data-id="'+id+'">تأكيد</button><button class="sec" data-a="rdyx">تراجع</button></div>'}
 async function sendRet(id,btn){if(RDB)return;const items=[],B=[...document.querySelectorAll('#rdy .shi')];let full=0;
  for(const b of B){if(!b.querySelector('label input').checked)continue;
   const q=b.querySelector('.q'),w=b.querySelector('.w'),n=nu(q.value),m=+b.dataset.q;
@@ -1757,7 +1763,7 @@ function arcBody(){
  const rows=ARC[ARC_DAY],[y,m,d]=ARC_DAY.split('-').map(Number),dd=new Date(y,m-1,d);
  if(!rows)return '<p class="em">جارٍ التحميل…</p>';
  const L=rows.filter(SHOW[R]);
- return '<h3>'+dayName(dd)+' '+fmt(ARC_DAY)+' — '+L.length+' أوردر</h3>'+(L.map(card).join('')||'<p class="em">لا توجد أوردرات في هذا اليوم.</p>')}
+ return grpBtn()+'<h3>'+dayName(dd)+' '+fmt(ARC_DAY)+' — '+L.length+' أوردر</h3>'+(cards(L)||'<p class="em">لا توجد أوردرات في هذا اليوم.</p>')}
 // التابات: كل تاب يعرض أوردراته فقط. الأوردر الواحد قد يظهر في أكثر من تاب (مثلاً أُلغي اليوم)
 const TABS={today:'أوردرات اليوم',old:'أوردرات سابقة تنتظر إجراء',ed:'أوردرات معدلة',wait:'أوردرات في انتظار الاستكمال',out:'أوردرات قيد التسليم',cx:'أوردرات أُلغيت',fail:'أوردرات لم تُسلَّم',pk:'أوردرات بسيارة العميل',rej:'أوردرات مرفوضة',arc:'أوردرات الأيام السابقة'};
 const TEMP={today:'لا توجد أوردرات اليوم.',old:'لا توجد أوردرات سابقة تنتظر إجراء.',ed:'لا توجد أوردرات معدلة خلال آخر '+XDAYS+' يوماً.',wait:'لا توجد أوردرات في انتظار الاستكمال.',out:'لا توجد أوردرات قيد التسليم.',cx:'لا توجد أوردرات ملغاة خلال آخر '+CXDAYS+' أيام.',fail:'لا توجد أوردرات لم تُسلَّم.',pk:'لا توجد أوردرات بسيارة العميل خلال آخر '+XDAYS+' يوماً.',rej:'لا توجد أوردرات مرفوضة خلال آخر '+XDAYS+' يوماً.'};
@@ -1799,18 +1805,28 @@ async function srch(quiet){
 function searchHTML(){
  const all=ORD.filter(SHOW[R]).filter(sHit).sort((a,b)=>topAt(b)-topAt(a)||b.id-a.id),L=all.filter(o=>sPass(o,SF));
  const chips='<div class="dchips" role="group" aria-label="فلترة النتائج" style="margin-bottom:10px">'+SFS.map(([k,t])=>{const on=k=='all'?!SF.size:SF.has(k),n=k=='all'?all.length:all.filter(o=>sPass(o,new Set([...SF,k]))).length;return '<button class="dchip" data-a="sf" data-f="'+k+'" aria-pressed="'+on+'">'+t+'<small>'+n+'</small></button>'}).join('')+'</div>';
- return '<h2>نتائج البحث <small>'+L.length+'</small></h2>'+chips+(SQE?'<div class="wrn">تعذر البحث في الأوردرات القديمة، النتائج من الأوردرات المحمّلة فقط.</div>':'')+(L.map(card).join('')||'<p class="em">'+(SQW?'جارٍ البحث…':all.length?'لا توجد نتائج بهذه الفلاتر.':'لا توجد أوردرات بهذا الاسم أو الرقم.')+'</p>')}
+ return '<h2>نتائج البحث <small>'+L.length+'</small></h2>'+grpBtn()+chips+(SQE?'<div class="wrn">تعذر البحث في الأوردرات القديمة، النتائج من الأوردرات المحمّلة فقط.</div>':'')+(cards(L)||'<p class="em">'+(SQW?'جارٍ البحث…':all.length?'لا توجد نتائج بهذه الفلاتر.':'لا توجد أوردرات بهذا الاسم أو الرقم.')+'</p>')}
 $('#sq').addEventListener('input',e=>{SQ=e.target.value.trim();if(!sNorm(SQ))SF.clear();clearTimeout(SQT);delete ARC.q;SQE=false;SQW=!!sNorm(SQ);paint();if(SQW)SQT=setTimeout(srch,400)});
+/* ===== تجميع الأوردرات حسب المحافظة (من عنوان العميل) ===== */
+let GRP=false;try{GRP=localStorage.getItem('grpGov')=='1'}catch(e){}
+const GVN={'طنطا':'الغربية','المنصورة':'الدقهلية','الزقازيق':'الشرقية','الغردقة':'البحر الأحمر'}; // اسم المدينة → اسم المحافظة
+const grpOk=()=>R=='wh'||R=='route';
+const grpBtn=()=>!grpOk()?'':'<div class="dchips"><button class="dchip" data-a="grp" aria-pressed="'+GRP+'">📍 تجميع حسب المحافظة</button></div>';
+function cards(L){
+ if(!GRP||!grpOk())return L.map(card).join('');
+ const m=new Map();L.forEach(o=>{const c=wxGov(o.customer_address),g=c?GVN[c]||c:'';m.set(g,[...(m.get(g)||[]),o])});
+ // الأكثر عدداً أولاً، وغير المحدد في الآخر
+ return [...m].sort((a,b)=>!a[0]-!b[0]||b[1].length-a[1].length).map(([g,l])=>'<h3 class="gvh">'+(g||'محافظة غير محددة')+' <b>'+l.length+'</b></h3>'+l.map(card).join('')).join('')}
 function listHTML(D){
  const t=dayStart(0),n=tabN(D,'old');
  let h='<button class="allb" data-a="dro" aria-expanded="'+DRO+'"><i aria-hidden="true" style="font-style:normal">☰</i>جميع الأوردرات'+(n&&TAB!='old'?'<em>'+n+' تنتظر إجراء</em>':'')+'</button>';
  if(TAB=='arc'){const chips=[];
   for(let k=1;k<=14;k++){const d=dayStart(k),key=dayKey(d);chips.push('<button class="dchip" data-a="day" data-day="'+key+'" aria-pressed="'+(key===ARC_DAY)+'">'+(k==1?'أمس':dayName(d))+'<small>'+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'</small></button>')}
   return h+'<h2>'+TABS.arc+'</h2><div class="arc"><div class="dchips">'+chips.join('')+'</div><div class="dpick">أو اختر تاريخاً: <span class="dw"><input type="text" class="dti" readonly inputmode="none" autocomplete="off" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-label="تاريخ الأوردرات" id="arcd" data-max="'+dayKey(dayStart(1))+'" value="'+(ARC_DAY||'')+'"><span class="dv xhide">'+(ARC_DAY?fmt(ARC_DAY):'اختر التاريخ')+'</span></span></div><div id="arcbody">'+arcBody()+'</div></div>'}
- h+='<h2>'+(TAB=='today'?(R=='rep'?'أوردراتي':RN[R])+' — اليوم <small>'+dayName(t)+' '+fmt(dayKey(t))+' • '+D.today.length+'</small>':TABS[TAB]+' <small>'+tabN(D,TAB)+(TAB=='cx'?' • آخر '+CXDAYS+' أيام':TABR[TAB]&&!['wait','out'].includes(TAB)?' • آخر '+XDAYS+' يوماً':'')+'</small>')+'</h2>'+(tabN(D,TAB)?D[TAB].map(card).join(''):'<p class="em">'+TEMP[TAB]+'</p>');
+ h+='<h2>'+(TAB=='today'?(R=='rep'?'أوردراتي':RN[R])+' — اليوم <small>'+dayName(t)+' '+fmt(dayKey(t))+' • '+D.today.length+'</small>':TABS[TAB]+' <small>'+tabN(D,TAB)+(TAB=='cx'?' • آخر '+CXDAYS+' أيام':TABR[TAB]&&!['wait','out'].includes(TAB)?' • آخر '+XDAYS+' يوماً':'')+'</small>')+'</h2>'+grpBtn()+(tabN(D,TAB)?cards(D[TAB]):'<p class="em">'+TEMP[TAB]+'</p>');
  if(TAB=='old'){
-  if(D.rst.length)h+='<section class="old"><div class="oh">⏳ في انتظار الاستكمال <b>'+D.rst.length+'</b></div>'+D.rst.map(card).join('')+'</section>';
-  if(D.hld.length)h+='<section class="old"><div class="oh">⏸ متوقفة عند المحاسب <b>'+D.hld.length+'</b></div>'+D.hld.map(card).join('')+'</section>'}
+  if(D.rst.length)h+='<section class="old"><div class="oh">⏳ في انتظار الاستكمال <b>'+D.rst.length+'</b></div>'+cards(D.rst)+'</section>';
+  if(D.hld.length)h+='<section class="old"><div class="oh">⏸ متوقفة عند المحاسب <b>'+D.hld.length+'</b></div>'+cards(D.hld)+'</section>'}
  return h}
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&DRO){DRO=false;paint()}});
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('rjt'))REJTXT=e.target.value});
@@ -2015,9 +2031,54 @@ async function copyMsg(id){const o=(LATEST||ORD).find(x=>x.id==id),m=o&&cMsg(o);
  d.innerHTML='<div class="bx"><h2>رسالة العميل</h2><p>تعذر النسخ التلقائي. انسخ النص من هنا:</p><textarea readonly rows="8" style="width:100%;font:inherit">'+esc(m)+'</textarea><div class="acts"><button class="sec" data-a="rdyx">رجوع</button></div></div>';
  document.body.appendChild(d);d.querySelector('textarea').select()}
 // زرا المندوب الصغيران (أيقونات) أسفل يسار الكارت، والاسم يظهر عند الوقوف عليهما
-const ICO={copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1M15 12v6M12 15h6"/>',cpmsg:'<path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5zM9 10h8M9 14h5"/>'};
+/* ===== مرفقات الأوردر وموقع العميل (ملف attachments.sql) ===== */
+const ATK={site:'صورة الموقع',receipt:'إيصال',damaged:'بضاعة تالفة',other:'أخرى'};
+const atName=x=>x.kind=='other'&&x.label?esc(x.label):ATK[x.kind];
+const atMap=x=>x.lat!=null?'https://www.google.com/maps?q='+x.lat+','+x.lng:x.url;
+function atClose(){const d=document.getElementById('att');if(d)d.remove()}
+function atSay(t){const e=document.getElementById('atmsg');if(e)e.textContent=t}
+const atErr=e=>/order_files|Bucket not found/i.test(e.message)?'شغّل ملف attachments.sql في Supabase أولاً':'تعذر التنفيذ: '+e.message;
+function openAtt(id){atClose();const o=ORD.find(x=>x.id==id);if(!o)return;
+ const d=document.createElement('div');d.id='att';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','مرفقات الأوردر');
+ d.innerHTML='<div class="atb"><div class="ath"><b>'+esc(o.customer_name)+'</b><button type="button" class="sec" data-t="close">إغلاق</button></div><div id="atmsg" role="status"></div>'
+ +'<h3>📍 موقع العميل</h3><div id="atloc">جارٍ التحميل…</div><button type="button" data-t="here">حفظ موقعي الحالي</button><div class="atr"><input id="atlink" placeholder="أو الصق رابط خرائط / إحداثيات" dir="ltr"><button type="button" class="sec" data-t="link">حفظ</button></div>'
+ +'<h3>📎 الصور</h3><div class="atr"><select id="atkind">'+Object.entries(ATK).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select><input id="atother" maxlength="60" placeholder="اكتب نوع الصورة" aria-label="نوع الصورة" hidden><label class="atup">+ إضافة صورة<input type="file" id="atfile" accept="image/*" hidden></label></div><div id="atpics"></div></div>';
+ document.body.appendChild(d);
+ const save=async row=>{const {error}=await db.from('order_files').insert({order_id:o.id,by_name:ME.full_name,...row});if(error){atSay(atErr(error));return false}atSay('تم الحفظ ✓');load_();return true};
+ async function load_(){
+  const [a,b]=await Promise.all([db.from('order_files').select('*').eq('order_id',o.id).order('created_at',{ascending:false}),
+   db.from('order_files').select('*,orders!inner(customer_name)').eq('kind','location').eq('orders.customer_name',o.customer_name).order('created_at',{ascending:false}).limit(1)]);
+  if(!d.isConnected)return;
+  if(a.error){atSay(atErr(a.error));d.querySelector('#atloc').textContent='';return}
+  const loc=a.data.find(x=>x.kind=='location')||(b.data||[])[0],box=d.querySelector('#atloc');
+  box.innerHTML=loc&&atMap(loc)?'<a href="'+esc(atMap(loc))+'" target="_blank" rel="noopener">فتح في خرائط جوجل</a> <button type="button" class="sec" data-t="share" data-u="'+esc(atMap(loc))+'">مشاركة</button><small>'+esc(loc.by_name||'')+(loc.order_id!=o.id?' — محفوظ من أوردر سابق لنفس العميل':'')+'</small>':'<small>لا يوجد موقع محفوظ.</small>';
+  const pics=a.data.filter(x=>x.path),u=pics.length?(await db.storage.from('order-files').createSignedUrls(pics.map(x=>x.path),3600)).data||[]:[];
+  if(d.isConnected)d.querySelector('#atpics').innerHTML=pics.map((x,i)=>u[i]&&u[i].signedUrl?'<figure><a href="'+esc(u[i].signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(u[i].signedUrl)+'" alt="'+atName(x)+'"></a><figcaption>'+atName(x)+'<br>'+esc(x.by_name||'')+'</figcaption></figure>':'').join('')||'<small>لا توجد صور.</small>'}
+ d.addEventListener('click',async e=>{if(e.target===d){atClose();return}
+  const b=e.target.closest('button[data-t]');if(!b)return;const t=b.dataset.t;
+  if(t=='close')atClose();
+  else if(t=='share'){const url=b.dataset.u;if(navigator.share)navigator.share({title:'موقع '+o.customer_name,url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>atSay('تم نسخ رابط الموقع ✓'))}
+  else if(t=='here'){if(!navigator.geolocation){atSay('الجهاز لا يدعم تحديد الموقع');return}
+   atSay('جارٍ تحديد الموقع…');navigator.geolocation.getCurrentPosition(g=>save({kind:'location',lat:g.coords.latitude,lng:g.coords.longitude}),()=>atSay('تعذر تحديد الموقع. اسمح للتطبيق باستخدام الموقع ثم أعد المحاولة'),{enableHighAccuracy:true,timeout:15000})}
+  else if(t=='link'){const v=d.querySelector('#atlink').value.trim(),m=v.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+   if(!m&&!/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.[a-z.]+\/maps|maps\.google\.)/.test(v)){atSay('الصق رابط خرائط جوجل أو إحداثيات مثل 30.04,31.23');return}
+   if(await save(m?{kind:'location',lat:+m[1],lng:+m[2]}:{kind:'location',url:v}))d.querySelector('#atlink').value=''}});
+ const ki=d.querySelector('#atkind'),oi=d.querySelector('#atother');
+ ki.addEventListener('change',()=>{oi.hidden=ki.value!='other';if(!oi.hidden)oi.focus()});
+ // لا تُفتح الكاميرا قبل كتابة النوع
+ d.querySelector('#atfile').addEventListener('click',e=>{if(ki.value=='other'&&!oi.value.trim()){e.preventDefault();atSay('اكتب نوع الصورة أولاً');oi.focus()}});
+ d.querySelector('#atfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const kind=ki.value,label=oi.value.trim();
+  try{atSay('جارٍ رفع الصورة…');
+   // تصغير الصورة قبل الرفع لتوفير المساحة والإنترنت
+   const im=await createImageBitmap(f),k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8)),path=o.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+   const {error}=await db.storage.from('order-files').upload(path,blob,{contentType:'image/jpeg'});if(error){atSay(atErr(error));return}
+   if(await save(kind=='other'?{kind,path,label}:{kind,path}))oi.value=''}catch(x){atSay('تعذر رفع الصورة')}});
+ load_()}
+document.addEventListener('keydown',e=>{if(e.key=='Escape')atClose()});
+const ICO={att:'<path d="M21 11l-9 9a5 5 0 01-7-7l9-9a3.5 3.5 0 015 5l-9 9a2 2 0 01-3-3l8-8"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1M15 12v6M12 15h6"/>',cpmsg:'<path d="M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5zM9 10h8M9 14h5"/>'};
 const icB=(a,t,id)=>'<button type="button" class="sec icbtn" data-a="'+a+'" data-id="'+id+'" data-tip="'+t+'" aria-label="'+t+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICO[a]+'</svg></button>';
-const repIcons=o=>R!='rep'?'':'<span class="icb">'+(CAN!=o.id&&cMsg(o)?icB('cpmsg','نسخ رسالة العميل',o.id):'')+icB('copy','نسخ كأوردر جديد',o.id)+'</span>';
+const repIcons=o=>'<span class="icb">'+(['rep','acc','route'].includes(R)?icB('att','الصور وموقع العميل',o.id):'')+(R!='rep'?'':(CAN!=o.id&&cMsg(o)?icB('cpmsg','نسخ رسالة العميل',o.id):'')+icB('copy','نسخ كأوردر جديد',o.id))+'</span>';
 function acts(o,inSheet){let h='';const b=(a,t,c)=>`<button data-a="${a}" data-id="${o.id}" class="${c||''}">${t}</button>`;
  if(HOLD(o)&&STOPR())return QH(o)?(inSheet?'':b('open','عرض','sec')):'<span class="bd w">'+HOLDT(o)+'</span>';
  if(!inSheet)h+=b('open','عرض','sec');
@@ -2119,6 +2180,120 @@ async function chqAct(a,b){
  if(error){say('تعذر الحفظ: '+error.message);return}
  if(a=='chqadd')document.querySelectorAll('#chf input').forEach(x=>x.value='');
  say('تم الحفظ ✓');chqLoad()}
+/* ===== رصيد أصناف المخزن (ملف stock.sql). الخصم يتم داخل قاعدة البيانات ===== */
+let STK=false,STL=[],STE='',STB=false,STW='',STQ='';
+const stNz=t=>nz(t).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ');
+async function stkLoad(){
+ const {data,error}=await db.from('stock_items').select('*').order('name').limit(2000);
+ STE=error?(/stock_items/.test(error.message)?'شغّل ملف stock.sql في Supabase أولاً':'تعذر تحميل الرصيد: '+error.message):'';
+ if(!error)STL=data;
+ if(cur==null&&(R=='wh'||R=='rep'))paint()}
+const stRO=()=>R=='rep'; // المندوب يشاهد فقط
+const stFix=()=>!stRO()&&!!ME.warehouse_id;
+const stWh=()=>stFix()?String(ME.warehouse_id):(STW||String((WHS[0]||{}).id||''));
+function stkHTML(){
+ const w=stWh(),L=STL.filter(x=>x.warehouse_id==w),low=L.filter(x=>+x.qty<=+x.min_qty).length;
+ return '<h2>رصيد الأصناف <small>'+L.length+'</small></h2><div class="acts"><button class="sec" data-a="stk">رجوع إلى الأوردرات</button><button class="sec" data-a="stkref">تحديث</button></div>'
+ +(STE?'<div class="wrn">'+esc(STE)+'</div>':'')
+ +(stFix()?'':'<label class="fm">المخزن <select id="stw">'+WHS.map(x=>'<option value="'+x.id+'"'+(String(x.id)==w?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>')
+ +(stRO()?'':'<details class="fm" id="stf"><summary><b>+ صنف جديد</b></summary><div class="chg"><label>اسم الصنف (كما يُكتب في الأوردر)<input id="stn"></label><label>الوحدة<input id="stu"></label><label>الرصيد الحالي<input id="sto" inputmode="decimal"></label><label>حد التنبيه<input id="stm" inputmode="decimal"></label></div><button data-a="stkadd">حفظ الصنف</button></details>')
+ +'<input id="stq" type="search" placeholder="🔍 ابحث عن صنف" aria-label="بحث في الأصناف" value="'+esc(STQ)+'">'
+ +(low?'<p class="wrn">⚠ '+low+' صنف وصل لحد التنبيه</p>':'')
+ +(stGroups(L).map(g=>'<article class="oc strow" data-n="'+esc(stNz(g[0].name))+'"'+(stNz(g[0].name).includes(stNz(STQ))?'':' hidden')+'><div class="tp"><b>'+esc(g[0].name)+'</b></div>'
+  +g.map(x=>'<div class="stu"><span>'+esc(x.unit||'بدون وحدة')+'</span><b'+(+x.qty<=+x.min_qty?' class="stlow"':'')+'>'+q3(+x.qty)+'</b></div>'+(stRO()?'':'<div class="acts"><button data-a="stkin" data-id="'+x.id+'">+ وارد</button><button class="sec" data-a="stkset" data-id="'+x.id+'">تعديل الرصيد</button><button class="sec" data-a="stkmin" data-id="'+x.id+'">حد التنبيه: '+q3(+x.min_qty)+'</button><button class="sec" data-a="stkdel" data-id="'+x.id+'" style="color:#c62828">🗑 حذف الوحدة</button></div>')).join('')
+  +(stRO()?'':'<div class="acts"><button class="sec" data-a="stkunit" data-id="'+g[0].id+'">+ وحدة أخرى</button></div>')+'</article>').join('')||'<p class="em">لا توجد أصناف مسجلة لهذا المخزن.</p>')}
+const stGroups=L=>{const m=new Map();L.forEach(x=>{const k=stNz(x.name);m.set(k,[...(m.get(k)||[]),x])});return [...m.values()]};
+async function stkAct(a,b){
+ if(a=='stkref')return stkLoad();
+ if(stRO())return;
+ if(STB)return;const num=v=>Number(AD(v).replace(/,/g,'').trim());let q;
+ if(a=='stkdel'){const x=STL.find(y=>y.id==b.dataset.id);if(!x)return;
+  if(!confirm('حذف وحدة «'+(x.unit||'بدون وحدة')+'» من '+x.name+'؟ الرصيد الحالي '+q3(+x.qty)))return;
+  STB=true;const {data,error}=await db.from('stock_items').delete().eq('id',x.id).select('id');STB=false;
+  if(error){say('تعذر الحذف: '+error.message);return}
+  if(!data||!data.length){say('لم يتم الحذف: صلاحيات قاعدة البيانات لا تسمح');return}
+  AVT=0;say('تم الحذف ✓');return stkLoad()}
+ if(a=='stkadd'){
+  const v=i=>$('#'+i).value.trim();
+  if(!v('stn')){say('اكتب اسم الصنف');return}
+  const qty=num(v('sto')||'0'),min=num(v('stm')||'0');if(isNaN(qty)||isNaN(min)){say('اكتب الأرقام بشكل صحيح');return}
+  q=db.from('stock_items').insert({warehouse_id:stWh(),name:v('stn'),unit:v('stu'),qty,min_qty:min})}
+ else if(a=='stkunit'){const x=STL.find(y=>y.id==b.dataset.id);if(!x)return;
+  const u=prompt('اكتب الوحدة الجديدة لـ '+x.name+' (مثل: بكرة)','');if(u==null||!u.trim())return;
+  const t=prompt('الرصيد الحالي بوحدة '+u.trim(),'0');if(t==null)return;const n=num(t||'0');if(isNaN(n)){say('اكتب رقماً صحيحاً');return}
+  q=db.from('stock_items').insert({warehouse_id:x.warehouse_id,name:x.name,unit:u.trim(),qty:n,min_qty:0})}
+ else{const x=STL.find(y=>y.id==b.dataset.id);if(!x)return;
+  const t=prompt((a=='stkin'?'الكمية الواردة من ':a=='stkset'?'الرصيد الفعلي بعد الجرد لـ ':'حد التنبيه لـ ')+x.name+' ('+(x.unit||'')+')','');
+  if(t==null||!t.trim())return;const n=num(t);if(isNaN(n)||(a=='stkin'&&!(n>0))){say('اكتب رقماً صحيحاً');return}
+  q=a=='stkmin'?db.from('stock_items').update({min_qty:n}).eq('id',x.id):db.rpc('stock_adjust',{p_id:x.id,p_value:n,p_set:a=='stkset'})}
+ STB=true;const {error}=await q;STB=false;
+ if(error){say(error.code=='23505'?'هذا الصنف مسجل بالفعل بنفس الوحدة':'تعذر الحفظ: '+error.message);return}
+ say('تم الحفظ ✓');stkLoad()}
+document.addEventListener('input',e=>{if(e.target.id!='stq')return;STQ=e.target.value;document.querySelectorAll('.strow').forEach(r=>r.hidden=!r.dataset.n.includes(stNz(STQ)))});
+document.addEventListener('change',e=>{if(e.target.id=='stw'){STW=e.target.value;paint()}});
+/* ===== الكمية المتاحة بالمخزن أثناء كتابة الصنف (لا تظهر في الطباعة) ===== */
+let AVL=[],AVT=0,AVB=null;
+const avDl=document.createElement('datalist');avDl.id='stkdl';document.body.appendChild(avDl);
+function avLoad(){
+ if(AVB||!ME||Date.now()-AVT<60000)return AVB;
+ AVB=(async()=>{try{const {data,error}=await db.from('stock_items').select('warehouse_id,name,unit,qty').limit(3000);if(!error){AVL=data;AVT=Date.now()}}finally{AVB=null}})();
+ return AVB}
+const avInputs=()=>[...document.querySelectorAll('#tb tr td:nth-child(4) input,#spb tr td:nth-child(4) input')];
+// مخزن الأوردر المختار؛ لو لم يُختر بعد يظهر رصيد كل المخازن
+const avWh=i=>i.closest('#tb')?findWh($('#lp').value):null;
+function avList(i){const w=avWh(i),names=new Set(AVL.filter(x=>!w||x.warehouse_id==String(w.id)).map(x=>x.name));
+ avDl.textContent='';names.forEach(n=>{const o=document.createElement('option');o.value=n;avDl.appendChild(o)});i.setAttribute('list','stkdl')}
+// الورق: الرصيد بالطن، والبيع ممكن بالفرخ. وزن الفرخ = الجراماج × العرض × الطول
+const pN=t=>stNz(AD(t)).replace(/٫/g,'.');
+function paper(t){const k=pN(t),g=k.match(/(\d+(?:\.\d+)?)\s*(?:جم|جرام|غرام|gsm)/),z=k.match(/(\d+(?:\.\d+)?)\s*(?:\*|x|×|х|\/|-|في)\s*(\d+(?:\.\d+)?)/),w=k.match(/عرض\s*(\d+(?:\.\d+)?)/);
+ const base=k.replace(g?g[0]:'',' ').replace(z?z[0]:'',' ').replace(/عرض\s*\d+(?:\.\d+)?/,' ').split(/\s+/).filter(x=>x&&!['مقصوص','مقاس','سم','رول','بكر'].includes(x)).join(' ');
+ return{base,g:g?+g[1]:null,W:z?+z[1]:null,L:z?+z[2]:null,wd:w?+w[1]:null}}
+const isTon=x=>['طن','ton'].includes(pN(x.unit||''));
+// توحيد أسماء الوحدات
+const uN=u=>{const k=pN(u||'');return k.startsWith('طن')||k=='ton'?'طن':['فرخ','فرخه','افرخ','فروخ','عدد','ورقه','ورق'].includes(k)?'فرخ':['رزمه','رزم'].includes(k)?'رزمه':['بكره','بكر','رول'].includes(k)?'بكره':['كيلو','كجم','kg','ك'].includes(k)?'كيلو':k};
+// رصيد الوحدة التي يُخصم منها السطر
+const avRow=(L,unit)=>L.find(x=>uN(x.unit)==uN(unit))||L.find(isTon)||(L.length==1?L[0]:null);
+// الصنف المطابق في الرصيد: نفس الاسم، أو نفس النوع والجراماج مع أنسب عرض بكرة
+function avFind(name,wh){const k=stNz(name),o=paper(name),L=AVL.filter(x=>!wh||x.warehouse_id==String(wh.id));
+ const ex=L.filter(x=>stNz(x.name)==k);if(ex.length)return ex;
+ if(o.g==null)return[];
+ const need=o.W!=null?Math.min(o.W,o.L):null;
+ const c=L.map(x=>{const p=paper(x.name),wd=p.wd;let r=3;
+  if(p.base!=o.base||p.g!=o.g)return null;
+  if(wd!=null){if(wd==o.W||wd==o.wd)r=0;else if(wd==o.L)r=1;else if(need!=null){if(wd<need)return null;r=2}}
+  return{x,r,wd:wd||0}}).filter(Boolean).sort((a,b)=>a.r-b.r||a.wd-b.wd);
+ // كل وحدات الصنف الأنسب
+ return wh&&c.length?c.map(y=>y.x).filter(x=>stNz(x.name)==stNz(c[0].x.name)):c.map(y=>y.x)}
+// تحويل كمية السطر إلى وحدة الرصيد (null = وحدة لا يمكن تحويلها)
+function avQty(x,name,unit,q){if(!isTon(x)){const s=uN(x.unit),v=uN(unit);if(s=='كيلو'&&['رزمه','فرخ'].includes(v)){const o=paper(name),p=paper(x.name),g=o.g??p.g,W=o.W??p.W,L=o.L??p.L;return g==null||W==null?null:q*(v=='رزمه'?500:1)*g*W*L/1e7}
+  if(!['رزمه','فرخ'].includes(s)||!['طن','كيلو'].includes(v))return q;
+  // وزن إلى رزمة: وزن الفرخ بالجرام = الطول × العرض × الجرام ÷ 10000، والرزمة 500 فرخ
+  const o=paper(name),p=paper(x.name),g=o.g??p.g,W=o.W??p.W,L=o.L??p.L;if(g==null||W==null||!(g*W*L))return null;
+  return q*(v=='طن'?1e6:1e3)/(W*L*g/1e4)/(s=='رزمه'?500:1)}const u=pN(unit),o=paper(name),g=o.g??paper(x.name).g;
+ if(u.startsWith('طن'))return q;if(['كيلو','كجم','kg','ك'].includes(u))return q/1000;
+ if(o.W!=null&&g!=null&&['فرخ','فرخه','افرخ','فروخ','عدد','ورقه','ورق',''].includes(u))return q*g*o.W*o.L/1e10;
+ // الرزمة 500 فرخ
+ if(o.W!=null&&g!=null&&['رزمه','رزم'].includes(u))return q*500*g*o.W*o.L/1e10;
+ return u?null:q}
+function avHint(i){const td=i.closest('td'),tr=i.closest('tr');let h=td.querySelector('.avq');
+ const w=avWh(i),L=stNz(i.value)&&!(i.closest('#tb')&&isD())?avFind(i.value,w):[];
+ if(!L.length){if(h)h.remove();return}
+ if(!h){h=document.createElement('small');h.className='avq';h.setAttribute('data-html2canvas-ignore','true');td.appendChild(h)}
+ let t='المتاح: '+L.map(x=>(w?'':((WHS.find(y=>String(y.id)==x.warehouse_id)||{}).name||'')+' ')+q3(+x.qty)+' '+(x.unit||'')).join('، ');
+ // لو المقاس غير مكتوب في اسم الصنف يُؤخذ من خانة الملاحظات
+ const note=tr.closest('#tb')?tr.cells[5].querySelector('input').value:'',z=paper(note),full=paper(i.value).W==null&&z.W!=null?i.value+' مقاس '+z.W+'*'+z.L:i.value;
+ const q=+nu(tr.cells[1].querySelector('input').value)||0,unit=tr.cells[2].querySelector('input').value,R0=avRow(L,unit),need=!q?0:!R0?null:uN(R0.unit)==uN(unit)?q:avQty(R0,full,unit,q);
+ // الوحدة رزمة: اعرض المتاح بالرزم بجانب رصيد الوزن
+ if(uN(unit)=='رزمه')t='المتاح: '+L.map(x=>{const per=['طن','كيلو'].includes(uN(x.unit))?avQty(x,full,'رزمة',1):null;return(w?'':((WHS.find(y=>String(y.id)==x.warehouse_id)||{}).name||'')+' ')+q3(+x.qty)+' '+(x.unit||'')+(per?' ('+(Math.floor(+x.qty/per*10)/10).toLocaleString('en-US')+' رزمة)':'')}).join('، ');
+ if(q&&need==null)t+=paper(full).W==null?' — اكتب المقاس بجانب الصنف، مثل 100*75':(paper(full).g??paper(L[0].name).g)==null?' — اكتب الجراماج، مثل 105جم':' — وحدة غير معروفة (اكتب فرخ أو رزمة أو طن أو كيلو)';
+ else if(q&&isTon(R0)&&uN(unit)!='طن')t+=' — المطلوب '+q3(need)+' طن';
+ else if(q&&['رزمه','فرخ'].includes(uN(R0.unit))&&['طن','كيلو'].includes(uN(unit)))t+=' — المطلوب '+q3(need)+' '+R0.unit;
+ const low=w&&R0&&(+R0.qty<=0||(need!=null&&need>+R0.qty));
+ if(h.textContent!=t)h.textContent=t;h.classList.toggle('no',!!low)}
+const avAll=()=>avInputs().forEach(avHint);
+document.addEventListener('focusin',async e=>{const i=e.target;if(!avInputs().includes(i)||i.readOnly)return;avList(i);const p=avLoad();if(p){await p;avList(i)}avAll()});
+['input','change'].forEach(n=>document.addEventListener(n,e=>{const t=e.target;if(t.id=='lp'){avAll();return}
+ const tr=t.closest&&t.closest('#tb tr,#spb tr');if(tr){const i=tr.cells[3]&&tr.cells[3].querySelector('input');if(i)avHint(i)}}));
 function paint(){
  const adm=ME.role=='admin';
  $('#who').textContent=(ME.full_name||'')+' — '+(adm?'أدمن':OPS()?'مسئول عمليات '+((WHS.find(x=>x.id==ME.warehouse_id)||{}).name||''):RN[R]);
@@ -2129,8 +2304,9 @@ function paint(){
  else if(cur!=null){const o=ORD.find(x=>x.id==cur)||{id:cur};h=`<h2>${R=='fac'?'أمر القص':KN(o)} — أوردر ${NB(o)}</h2>${o.status?iqHTML(o)+failHTML(o)+rtHTML(o)+reviewHTML(o)+cancelHTML(o):''}<div class="acts">${o.status?acts(o,true):''}<button class="sec" data-a="close">رجوع</button></div>`}
  else if(R=='rep'&&NEWO)h='<h2>'+(SUP?'أمر تشغيل مستلزمات':'أوردر جديد')+'</h2><div class="acts">'+(SUP?'<label class="spk">نوع الأمر <select id="spk">'+[...$('#okd').options].map(x=>'<option value="'+x.value+'"'+(x.value=='supplies'?' selected':'')+'>'+x.textContent+'</option>').join('')+'</select></label>':'')+'<button class="sec" data-a="newback">رجوع إلى الأوردرات</button></div>';
  else if(R=='acc'&&CHQ)h=chqHTML();
-  else h=(R=='acc'?chqBtn():'')+(R=='rep'?'<button class="newo" data-a="new"><i aria-hidden="true">+</i>أوردر جديد</button>':'')+(sNorm(SQ)?searchHTML():listHTML(D=tabData()));
- $('#sbox').hidden=!(cur==null&&!(R=='acc'&&CHQ)&&!EDIT&&!(R=='rep'&&NEWO));
+  else if((R=='wh'||R=='rep')&&STK&&!(R=='rep'&&NEWO))h=stkHTML();
+  else h=(R=='acc'?chqBtn():'')+(R=='wh'||R=='rep'?'<button class="newo" data-a="stk">📦 رصيد الأصناف</button>':'')+(R=='rep'?'<button class="newo" data-a="new"><i aria-hidden="true">+</i>أوردر جديد</button>':'')+(sNorm(SQ)?searchHTML():listHTML(D=tabData()));
+ $('#sbox').hidden=!(cur==null&&!((R=='wh'||R=='rep')&&STK)&&!(R=='acc'&&CHQ)&&!EDIT&&!(R=='rep'&&NEWO));
  $('#panel').innerHTML=h;drawer(D);
  const st=$('#stage');st.classList.toggle('sup',cur!=null?SP(ORD.find(x=>x.id==cur)||{}):NEWO&&SUP);
   $('#after button').textContent=NEWO&&SUP?'إرسال للديون':isI()?'إرسال للديون للعرض على الإدارة':'إرسال للمراجعة المالية';
@@ -2142,12 +2318,15 @@ function paint(){
  st.classList.toggle('npb',NOPB());
  $('#after').hidden=!(R=='rep'&&NEWO&&cur==null)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[data-a]');if(!b)return;
- if(b.dataset.r){CHQ=false;if(b.dataset.r=='acc')chqLoad(true);closeO();NEWO=false;TAB='today';DRO=false;R=b.dataset.r;paint();return}
+ if(b.dataset.r){STK=false;CHQ=false;if(b.dataset.r=='acc')chqLoad(true);closeO();NEWO=false;TAB='today';DRO=false;R=b.dataset.r;paint();return}
  const a=b.dataset.a,id=+b.dataset.id;
  if(a=='chq'){CHQ=!CHQ;paint();window.scrollTo(0,0);if(CHQ)chqLoad(true);return}
  if(a.startsWith('chq'))return chqAct(a,b);
+ if(a=='grp'){GRP=!GRP;try{localStorage.setItem('grpGov',GRP?'1':'0')}catch(e){}paint();return}
  if(a=='sf'){const k=b.dataset.f;if(k=='all')SF.clear();else if(!SF.delete(k))SF.add(k);paint();return}
- if(a=='logout'){CHQ=false;CHL=[];SF.clear();SQ='';$('#sq').value='';delete ARC.q}
+ if(a=='stk'){STK=!STK;paint();window.scrollTo(0,0);if(STK)stkLoad();return}
+ if(a.startsWith('stk'))return stkAct(a,b);
+ if(a=='logout'){STK=false;STL=[];STW='';CHQ=false;CHL=[];SF.clear();SQ='';$('#sq').value='';delete ARC.q}
  if(a=='submit')return SUP&&NEWO?spSubmit():submitO();
  if(a=='madd')return mdAdd(id);
  if(a=='mdel'){b.closest('.mdr').remove();if(!$('#mdx'+id+' .mdr'))mdSet(id,false);return}
@@ -2181,7 +2360,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-r],[
  if(a=='restship')return askRest(id,'هل تم شحن الباقي للعميل؟','restgo','نعم، تم الشحن');
  if(a=='restreq')return shRpc('request_cut_rest',{p_id:id},b,id,'تم طلب استكمال الأوردر '+NI(id)+' من المصنع ✓');
  if(a=='restgo')return shRpc('advance_rest',{p_id:id,p_from:RS(ORD.find(x=>x.id==id)||{})},b,id,'تم ✓');
+ if(a=='att')return ['rep','acc','route'].includes(R)?openAtt(id):undefined;
  if(a=='copy')return copyO(id);
+ if(a=='deliver'&&R=='route'&&!RO(ORD.find(x=>x.id==id)||{}))return askDel(id);
  if(a=='shipgo')return shRpc('ship_partial',{p_id:id,p_at:b.dataset.at},b,id,'تم ✓ الأوردر '+NI(id)+' شُحن ناقصاً بموافقة المندوب');
  if(a=='rdyx')return rdyX();
  if(a=='rdyyes'){rdyX();return act(id,'ready')}
@@ -2268,6 +2449,8 @@ function checkAlerts(data){
   else if(AR&&TASK[AR])fresh=tasks.filter(o=>!(st.t||[]).includes(tKey(o,AR))).map(TMSG[AR]);
   if(AR)fresh=data.filter(o=>{const e=ED(o).slice(-1)[0];return e&&!e.price_only&&!CX(o)&&st.all[o.id]!==undefined&&sEd(all[o.id])>sEd(st.all[o.id])&&e.uid!==ME.id&&SHOW[AR](o)&&!nt(o)&&(AR!='fac'||HOLD(o)||(e.cut_lines||[]).length)}).map(edMsg).concat(fresh);
   if(AR=='wh')fresh=data.filter(o=>!CX(o)&&!PK(o)&&o.status=='delivered'&&st.all[o.id]!==undefined&&st.all[o.id].split('|')[0]!='delivered').map(dlMsg).concat(fresh);
+   // المرتجع مع التسليم يصل أيضاً للديون وخط السير (دون من سجّله)
+   if(AR=='acc'||AR=='route')fresh=data.filter(o=>RT(o)&&RT(o).by!==ME.full_name&&st.all[o.id]!==undefined&&st.all[o.id].split('|')[0]!='delivered').map(dlMsg).concat(fresh);
   if(AR=='rep')fresh=data.filter(o=>shS(o)=='open'&&st.all[o.id]!==undefined&&sSh(all[o.id])>sSh(st.all[o.id])).map(shMsg).concat(fresh);
   if(AR=='wh'||AR=='fac')fresh=data.filter(o=>shS(o)=='ok'&&(AR=='wh'||(shC(o)&&RS(o)!='wait'))&&st.all[o.id]!==undefined&&sSh(all[o.id])>sSh(st.all[o.id])).map(okMsg).concat(fresh);
   if(AR=='wh'||AR=='rep')fresh=data.filter(o=>{if(!RS(o)||st.all[o.id]===undefined)return false;const n=sQ(all[o.id]);return n>sQ(st.all[o.id])&&(AR=='rep'?n>1:n==1&&sSh(all[o.id])==sSh(st.all[o.id]))}).map(rMsg).concat(fresh);
